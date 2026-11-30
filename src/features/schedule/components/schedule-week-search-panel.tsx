@@ -1,8 +1,10 @@
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { LessonCard } from '@/features/schedule/components/lesson-card';
+import { ElevatedSurface, surfaceHairline } from '@/shared/ui/elevated-surface';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { homeworkSummary } from '@/features/homework/hooks/use-homework';
 import type { HomeworkMap } from '@/features/homework/lib/homework';
@@ -34,6 +36,8 @@ export function ScheduleWeekSearchPanel({
   currentLessonId,
   onOpenLesson,
 }: ScheduleWeekSearchPanelProps) {
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
   const hits = getMatchingLessonsForWeek(now, group.lessons, subgroup, query);
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
@@ -46,31 +50,31 @@ export function ScheduleWeekSearchPanel({
         { paddingBottom: bottomInset + BottomTabInset + Spacing.three },
       ]}>
       <ThemedView style={[styles.inner, { maxWidth: MaxContentWidth }]}>
+        <ThemedText style={styles.sectionTitle}>Поиск на неделе</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Результаты на неделе пн–сб
+          Понедельник — суббота
         </ThemedText>
 
         {hits.length === 0 ? (
-          <ThemedView type="backgroundElement" style={styles.empty}>
+          <ElevatedSurface style={styles.empty} hairline={hairline}>
             <ThemedText type="smallBold">Ничего не найдено</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               Нет пар с таким предметом или преподавателем на этой неделе
             </ThemedText>
-          </ThemedView>
+          </ElevatedSurface>
         ) : (
           hits.map((hit) => {
             const isToday = hit.date.getTime() === todayStart;
             return (
               <ThemedView key={hit.dateIso} style={styles.dayBlock}>
                 <ThemedView style={styles.dayHeader}>
-                  <ThemedText type="smallBold">
-                    {WEEKDAY_LABELS[hit.day]}, {formatDate(hit.date)}
-                  </ThemedText>
-                  {isToday ? (
+                  <ThemedView style={styles.dayHeaderCopy}>
+                    <ThemedText style={styles.dayTitle}>{WEEKDAY_LABELS[hit.day]}</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      сегодня
+                      {formatDate(hit.date)}
+                      {isToday ? ' · сегодня' : ''}
                     </ThemedText>
-                  ) : null}
+                  </ThemedView>
                 </ThemedView>
                 <ThemedView style={styles.list}>
                   {hit.lessons.map((lesson) => {
@@ -115,14 +119,30 @@ const styles = StyleSheet.create({
   dayHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    backgroundColor: 'transparent',
+  },
+  dayHeaderCopy: {
+    gap: 2,
+    backgroundColor: 'transparent',
   },
   list: {
     gap: Spacing.two,
   },
+  sectionTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  dayTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
   empty: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     gap: Spacing.one,
   },
 });

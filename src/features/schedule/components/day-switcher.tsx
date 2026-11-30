@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
+import { onAccentColor, surfaceHairline } from '@/shared/ui/elevated-surface';
 import { Spacing } from '@/shared/theme/theme';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useTheme } from '@/shared/hooks/use-theme';
 import { STUDY_WEEKDAYS, WEEKDAY_SHORT, type Weekday } from '@/features/schedule/lib/schedule';
 
@@ -13,10 +15,13 @@ type DaySwitcherProps = {
   onSelect: (day: Exclude<Weekday, 7>) => void;
 };
 
-const CHIP_SLOT = 48 + Spacing.three * 2 + Spacing.two;
+const CHIP_SLOT = 52 + Spacing.three * 2 + Spacing.two;
 
 export function DaySwitcher({ selected, today, onSelect }: DaySwitcherProps) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
+  const selectedLabelColor = onAccentColor(scheme);
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
 
   useEffect(() => {
@@ -45,17 +50,33 @@ export function DaySwitcher({ selected, today, onSelect }: DaySwitcherProps) {
             onPress={() => onSelect(day)}
             style={({ pressed }) => pressed && styles.pressed}>
             <ThemedView
-              type={isSelected ? 'backgroundSelected' : 'backgroundElement'}
               style={[
                 styles.chip,
-                isSelected && { backgroundColor: theme.accent },
-                isToday && !isSelected && { borderColor: theme.accent, borderWidth: 1 },
+                { borderColor: hairline, backgroundColor: theme.backgroundElement },
+                isSelected && { backgroundColor: theme.accent, borderColor: theme.accent },
+                isToday && !isSelected && { borderColor: theme.accent },
               ]}>
               <ThemedText
                 type="smallBold"
-                style={isSelected ? { color: theme.background } : undefined}>
+                style={{
+                  color: isSelected ? selectedLabelColor : undefined,
+                  fontSize: 15,
+                  letterSpacing: -0.2,
+                }}>
                 {WEEKDAY_SHORT[day]}
               </ThemedText>
+              {isToday ? (
+                <ThemedView
+                  style={[
+                    styles.todayDot,
+                    {
+                      backgroundColor: isSelected ? selectedLabelColor : theme.accent,
+                    },
+                  ]}
+                />
+              ) : (
+                <ThemedView style={styles.todayDotPlaceholder} />
+              )}
             </ThemedView>
           </Pressable>
         );
@@ -68,15 +89,27 @@ const styles = StyleSheet.create({
   row: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.half,
   },
   chip: {
-    minWidth: 48,
+    minWidth: 52,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
+    borderRadius: Spacing.four,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
+    gap: Spacing.half + 2,
+  },
+  todayDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
+  todayDotPlaceholder: {
+    width: 5,
+    height: 5,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.82,
   },
 });

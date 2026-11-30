@@ -4,20 +4,26 @@ import { Pressable, StyleSheet, TextInput, type StyleProp, type ViewStyle } from
 import { AppIcon } from '@/shared/ui/app-icon';
 import { ThemedView } from '@/shared/ui/themed-view';
 import { Spacing } from '@/shared/theme/theme';
+import { surfaceHairline } from '@/shared/ui/elevated-surface';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useTheme } from '@/shared/hooks/use-theme';
 
 type SubjectSearchToggleProps = {
   active?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
+  hairline?: string;
 };
 
 export function SubjectSearchToggle({
   active = false,
   onPress,
   accessibilityLabel = 'Поиск по предмету',
+  hairline: hairlineProp,
 }: SubjectSearchToggleProps) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = hairlineProp ?? surfaceHairline(scheme);
 
   return (
     <Pressable
@@ -29,6 +35,7 @@ export function SubjectSearchToggle({
         styles.toggle,
         {
           backgroundColor: active ? theme.accentSoft : theme.backgroundElement,
+          borderColor: active ? theme.accent : hairline,
         },
         pressed && styles.pressed,
       ]}>
@@ -47,10 +54,19 @@ type SubjectSearchBarProps = {
   onChangeQuery: (value: string) => void;
   onClose: () => void;
   style?: StyleProp<ViewStyle>;
+  hairline?: string;
 };
 
-export function SubjectSearchBar({ query, onChangeQuery, onClose, style }: SubjectSearchBarProps) {
+export function SubjectSearchBar({
+  query,
+  onChangeQuery,
+  onClose,
+  style,
+  hairline: hairlineProp,
+}: SubjectSearchBarProps) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = hairlineProp ?? surfaceHairline(scheme);
   const inputRef = useRef<ElementRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -59,7 +75,7 @@ export function SubjectSearchBar({ query, onChangeQuery, onClose, style }: Subje
   }, []);
 
   return (
-    <ThemedView type="backgroundElement" style={[styles.bar, style]}>
+    <ThemedView type="backgroundElement" style={[styles.bar, { borderColor: hairline }, style]}>
       <AppIcon ios="magnifyingglass" android="search" color={theme.textSecondary} size={18} />
       <TextInput
         ref={inputRef}
@@ -114,9 +130,10 @@ export function useSubjectSearch(): UseSubjectSearchState {
 
 const styles = StyleSheet.create({
   toggle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: Spacing.three + 2,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -125,8 +142,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.three,
+    paddingVertical: Spacing.two + 2,
+    borderRadius: Spacing.four,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   input: {
     flex: 1,

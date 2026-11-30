@@ -23,8 +23,11 @@ import {
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { SCHEDULE_PERIOD } from '@/features/schedule/data/groups';
 import { useHomeworkMap } from '@/features/homework/hooks/use-homework';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useNow } from '@/shared/hooks/use-now';
 import { useProfile } from '@/features/profile/hooks/use-profile';
+import { useTheme } from '@/shared/hooks/use-theme';
+import { surfaceHairline } from '@/shared/ui/elevated-surface';
 import {
   dateForWeekday,
   getLessonsForDate,
@@ -40,6 +43,9 @@ import {
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
 
 export default function ScheduleScreen() {
+  const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
   const insets = useSafeAreaInsets();
   const { width: pageWidth } = useWindowDimensions();
   const search = useSubjectSearch();
@@ -107,36 +113,41 @@ export default function ScheduleScreen() {
       <ThemedView
         style={[
           styles.headerBlock,
-          { paddingTop: insets.top + Spacing.three, maxWidth: MaxContentWidth },
+          { paddingTop: insets.top + Spacing.four, maxWidth: MaxContentWidth },
         ]}>
         <ThemedView style={styles.header}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Группа {group.id}
-            {profile.subgroup ? ` · подгруппа ${profile.subgroup}` : ''}
+          <ThemedText type="small" themeColor="textSecondary" style={styles.headerEyebrow}>
+            РАСПИСАНИЕ
           </ThemedText>
           <ThemedView style={styles.titleRow}>
-            <ThemedView style={styles.titleCopy}>
-              <ThemedText type="subtitle">Расписание</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText style={styles.screenTitle}>Неделя</ThemedText>
+            <ThemedView style={styles.toolbar}>
+              <SubjectSearchToggle
+                active={search.active}
+                hairline={hairline}
+                onPress={() => (search.open ? search.closeSearch() : search.openSearch())}
+              />
+              <ScheduleAddButton
+                onPress={() =>
+                  router.push({
+                    pathname: '/add-activity',
+                    params: { date: toIsoDate(selectedDate) },
+                  })
+                }
+              />
+            </ThemedView>
+          </ThemedView>
+          <ThemedView style={styles.metaRow}>
+            <ThemedView style={[styles.weekPill, { backgroundColor: theme.accentSoft, borderColor: hairline }]}>
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
                 {weekLabel}
               </ThemedText>
             </ThemedView>
-            <SubjectSearchToggle
-              active={search.active}
-              onPress={() => (search.open ? search.closeSearch() : search.openSearch())}
-            />
-            <ScheduleAddButton
-              onPress={() =>
-                router.push({
-                  pathname: '/add-activity',
-                  params: { date: toIsoDate(selectedDate) },
-                })
-              }
-            />
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.metaText}>
+              {group.id}
+              {profile.subgroup ? ` · п/г ${profile.subgroup}` : ''} · {SCHEDULE_PERIOD}
+            </ThemedText>
           </ThemedView>
-          <ThemedText type="small" themeColor="textSecondary">
-            {SCHEDULE_PERIOD}
-          </ThemedText>
         </ThemedView>
 
         {weekSearchActive ? null : (
@@ -149,6 +160,7 @@ export default function ScheduleScreen() {
               query={search.query}
               onChangeQuery={search.setQuery}
               onClose={search.closeSearch}
+              hairline={hairline}
             />
           </ThemedView>
         ) : null}
@@ -218,18 +230,49 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: Spacing.four,
-    gap: Spacing.one,
+    gap: Spacing.one + 2,
+  },
+  headerEyebrow: {
+    letterSpacing: 0.2,
+    fontSize: 12,
+    fontWeight: '600',
   },
   titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    backgroundColor: 'transparent',
+  },
+  screenTitle: {
+    flex: 1,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+  },
+  toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
-  titleCopy: {
-    flex: 1,
-    gap: Spacing.one,
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    flexWrap: 'wrap',
     backgroundColor: 'transparent',
+  },
+  metaText: {
+    flex: 1,
+    minWidth: 120,
+  },
+  weekPill: {
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: Spacing.half + 4,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   searchWrap: {
     paddingHorizontal: Spacing.four,
