@@ -17,37 +17,18 @@ import { HomeworkWeekSearchSection } from '@/features/homework/components/homewo
 import { useNow } from '@/shared/hooks/use-now';
 import { useProfile } from '@/features/profile/hooks/use-profile';
 import { useTheme } from '@/shared/hooks/use-theme';
-import { groupHomeworkBySubject } from '@/features/homework/lib/homework-subject';
+import { groupHomeworkBySubject, homeworkDateHeading } from '@/features/homework/lib/homework-subject';
 import { listHomeworkEntries } from '@/features/homework/lib/homework';
 import {
   getMatchingLessonsForWeek,
   isIsoInStudyWeek,
 } from '@/features/schedule/lib/week-search';
 import {
-  addDays,
   formatDate,
   getLessonById,
   getLessonsForDate,
-  getWeekday,
   toIsoDate,
-  WEEKDAY_SHORT,
 } from '@/features/schedule/lib/schedule';
-
-function parseDate(iso: string): Date {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function dateHeading(iso: string, todayIso: string): string {
-  if (iso === todayIso) {
-    return 'Сегодня';
-  }
-  if (iso === toIsoDate(addDays(parseDate(todayIso), -1))) {
-    return 'Вчера';
-  }
-  const date = parseDate(iso);
-  return `${WEEKDAY_SHORT[getWeekday(date)]} · ${formatDate(date)}`;
-}
 
 export default function HomeworkListScreen() {
   const theme = useTheme();
@@ -169,7 +150,7 @@ export default function HomeworkListScreen() {
                 </ThemedView>
                 {subjectGroup.dateBuckets.map((bucket) => (
                   <ThemedView key={bucket.date} style={styles.dateBucket}>
-                    <ThemedText type="smallBold">{dateHeading(bucket.date, todayIso)}</ThemedText>
+                    <ThemedText type="smallBold">{homeworkDateHeading(bucket.date, todayIso)}</ThemedText>
                     {bucket.rows.map((row) => (
                       <HomeworkRow
                         key={row.key}

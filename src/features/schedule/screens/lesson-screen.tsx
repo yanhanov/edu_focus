@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,9 +10,21 @@ import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { homeworkSummary, useHomeworkMap } from '@/features/homework/hooks/use-homework';
+import { useNow } from '@/shared/hooks/use-now';
 import { useProfile } from '@/features/profile/hooks/use-profile';
 import { useTheme } from '@/shared/hooks/use-theme';
-import { homeworkCompletionStatus, homeworkKey, setHomeworkDone } from '@/features/homework/lib/homework';
+import {
+  homeworkCompletionStatus,
+  homeworkKey,
+  listHomeworkEntries,
+  setHomeworkDone,
+  type HomeworkEntry,
+} from '@/features/homework/lib/homework';
+import {
+  homeworkDateHeading,
+  lessonSubjectKey,
+  listSubjectHomeworkHistory,
+} from '@/features/homework/lib/homework-subject';
 import { removeExtraActivity } from '@/features/schedule/lib/extra-activities';
 import {
   formatDate,
@@ -19,6 +32,7 @@ import {
   getLessonById,
   isActivityLesson,
   LESSON_TYPE_LABELS,
+  toIsoDate,
 } from '@/features/schedule/lib/schedule';
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
 
@@ -30,6 +44,7 @@ function parseDate(iso: string): Date {
 export default function LessonScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const now = useNow();
   const { group, profile } = useProfile();
   const homeworkMap = useHomeworkMap();
   const params = useLocalSearchParams<{ lessonId?: string; date?: string }>();
@@ -39,11 +54,19 @@ export default function LessonScreen() {
   const entry = homeworkMap[homeworkKey(date, lessonId)];
   const summary = homeworkSummary(entry);
   const status = homeworkCompletionStatus(entry);
+  const todayIso = toIsoDate(now);
+  const subjectKey = lesson ? lessonSubjectKey(lesson) : '';
+  const history = listSubjectHomeworkHistory({
+    subjectKey,
+    excludeDate: date,
+    saved: listHomeworkEntries(homeworkMap),
+    resolveLesson: (id) => getLessonById(id, group.lessons),
+  });
 
-  const openHomework = () => {
+  const openHomework = (targetLessonId: string, targetDate: string) => {
     router.push({
       pathname: '/homework-entry',
-      params: { lessonId, date },
+      params: { lessonId: targetLessonId, date: targetDate },
     });
   };
 
@@ -172,7 +195,7 @@ export default function LessonScreen() {
             )}
 
             <Pressable
-              onPress={openHomework}
+              onPress={() => openHomework(lessonId, date)}
               style={({ pressed }) => [
                 styles.primary,
                 { backgroundColor: theme.accent },
@@ -196,8 +219,83 @@ export default function LessonScreen() {
             </Pressable>
           </ThemedView>
         </ThemedView>
+
+        {activity ? null : (
+          <ThemedView style={styles.hwSection}>
+            <ThemedText type="smallBold">История ДЗ</ThemedText>
+            {history.length === 0 ? (
+              <ThemedView type="backgroundElement" style={styles.hwCard}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Здесь появятся прошлые задания по этому предмету
+                </ThemedText>
+              </ThemedView>
+            ) : (
+              history.map((item) => (
+                <HomeworkHistoryItem
+                  key={`${item.date}:${item.entry.lessonId}`}
+                  date={item.date}
+                  todayIso={todayIso}
+                  entry={item.entry}
+                  onPress={() => openHomework(item.entry.lessonId, item.date)}
+                />
+              ))
+            )}
+          </ThemedView>
+        )}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+function HomeworkHistoryItem({
+  date,
+  todayIso,
+  entry,
+  onPress,
+}: {
+  date: string;
+  todayIso: string;
+  entry: HomeworkEntry;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const summary = homeworkSummary(entry);
+  const status = homeworkCompletionStatus(entry);
+  const photos = entry.photos.slice(0, 3);
+
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedView type="backgroundElement" style={styles.historyItem}>
+        <ThemedView style={styles.historyHeader}>
+          <ThemedText type="smallBold">{homeworkDateHeading(date, todayIso)}</ThemedText>
+          {status === 'done' || status === 'todo' ? (
+            <HomeworkStatusChip status={status} compact />
+          ) : null}
+        </ThemedView>
+        {summary.text ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={3}>
+            {summary.text}
+          </ThemedText>
+        ) : null}
+        {photos.length > 0 ? (
+          <ThemedView style={styles.thumbs}>
+            {photos.map((photo) => (
+              <Image key={photo.id} source={{ uri: photo.uri }} style={styles.thumb} />
+            ))}
+            {summary.photoCount > photos.length ? (
+              <ThemedView type="backgroundSelected" style={styles.moreThumb}>
+                <ThemedText type="smallBold">+{summary.photoCount - photos.length}</ThemedText>
+              </ThemedView>
+            ) : null}
+          </ThemedView>
+        ) : null}
+        {summary.linkCount > 0 ? (
+          <ThemedText type="small" style={{ color: theme.accent }}>
+            {summary.linkCount === 1 ? '1 ссылка' : `ссылок: ${summary.linkCount}`}
+          </ThemedText>
+        ) : null}
+      </ThemedView>
+    </Pressable>
   );
 }
 
@@ -267,6 +365,35 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingVertical: Spacing.three,
     borderRadius: Spacing.five,
+  },
+  historyItem: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    backgroundColor: 'transparent',
+  },
+  thumbs: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+    backgroundColor: 'transparent',
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: Spacing.two,
+  },
+  moreThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.75,

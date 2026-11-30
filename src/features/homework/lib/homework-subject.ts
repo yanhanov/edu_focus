@@ -2,13 +2,17 @@ import type { Lesson } from '@/features/schedule/data/schedule-11701126';
 import type { SubgroupPreference } from '@/features/profile/lib/profile';
 import {
   addDays,
+  formatDate,
   getLessonsForDate,
+  getWeekday,
   toIsoDate,
+  WEEKDAY_SHORT,
 } from '@/features/schedule/lib/schedule';
 
 import {
   homeworkCompletionStatus,
   homeworkKey,
+  isHomeworkContentEmpty,
   type HomeworkCompletionStatus,
   type HomeworkEntry,
   type HomeworkMap,
@@ -138,6 +142,57 @@ export function groupHomeworkTodoCount(
 function parseIsoDate(iso: string): Date {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day);
+}
+
+export function homeworkDateHeading(iso: string, todayIso: string): string {
+  if (iso === todayIso) {
+    return 'Сегодня';
+  }
+  if (iso === toIsoDate(addDays(parseIsoDate(todayIso), -1))) {
+    return 'Вчера';
+  }
+  if (iso === toIsoDate(addDays(parseIsoDate(todayIso), 1))) {
+    return 'Завтра';
+  }
+  const date = parseIsoDate(iso);
+  return `${WEEKDAY_SHORT[getWeekday(date)]} · ${formatDate(date)}`;
+}
+
+export type SubjectHomeworkHistoryItem = {
+  date: string;
+  lesson: Lesson;
+  entry: HomeworkEntry;
+};
+
+export function listSubjectHomeworkHistory(options: {
+  subjectKey: string;
+  excludeDate?: string;
+  saved: HomeworkEntry[];
+  resolveLesson: (lessonId: string) => Lesson | undefined;
+}): SubjectHomeworkHistoryItem[] {
+  const { subjectKey, excludeDate, saved, resolveLesson } = options;
+  const items: SubjectHomeworkHistoryItem[] = [];
+
+  for (const entry of saved) {
+    if (excludeDate && entry.date === excludeDate) {
+      continue;
+    }
+    if (isHomeworkContentEmpty(entry)) {
+      continue;
+    }
+    const lesson = resolveLesson(entry.lessonId);
+    if (!lesson || lessonSubjectKey(lesson) !== subjectKey) {
+      continue;
+    }
+    items.push({ date: entry.date, lesson, entry });
+  }
+
+  return items.sort((a, b) => {
+    if (a.date !== b.date) {
+      return b.date.localeCompare(a.date);
+    }
+    return b.entry.updatedAt - a.entry.updatedAt;
+  });
 }
 
 export type NextSubjectLesson = {
