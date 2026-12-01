@@ -89,6 +89,29 @@ export function isHomeworkEmpty(entry: HomeworkEntry | undefined): boolean {
   return homeworkCompletionStatus(entry) === 'none';
 }
 
+export function homeworkSummary(entry: HomeworkEntry | undefined) {
+  if (!entry) {
+    return {
+      text: '',
+      photoCount: 0,
+      linkCount: 0,
+      hasContent: false,
+      status: 'none' as const,
+      done: false,
+    };
+  }
+  const text = entry.text.trim();
+  const status = homeworkCompletionStatus(entry);
+  return {
+    text,
+    photoCount: entry.photos.length,
+    linkCount: entry.links.length,
+    hasContent: status !== 'none',
+    status,
+    done: status === 'done',
+  };
+}
+
 export function normalizeHomeworkUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) {

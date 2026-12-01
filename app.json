@@ -58,14 +58,20 @@
         "expo-widgets",
         {
           "enableAndroid": true,
+          "bundleIdentifier": "by.edufocus.app.widgets",
+          "groupIdentifier": "group.by.edufocus.app",
           "widgets": [
             {
               "name": "ScheduleWidget",
-              "displayName": "Пары",
-              "description": "Текущая пара и занятия на завтра",
+              "displayName": "Расписание",
+              "description": "Текущая пара, сегодня и завтра",
               "ios": {
                 "supportedFamilies": [
-                  "systemMedium"
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryRectangular",
+                  "accessoryInline"
                 ],
                 "initialLayout": "./src/widgets/ScheduleWidget.tsx"
               },
@@ -74,6 +80,41 @@
                 "targetCellHeight": 3,
                 "resizeMode": "both",
                 "initialLayout": "./src/widgets/ScheduleWidget.android.tsx"
+              }
+            },
+            {
+              "name": "NowWidget",
+              "displayName": "Сейчас",
+              "description": "Текущая или ближайшая пара",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "./src/widgets/NowWidget.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal",
+                "initialLayout": "./src/widgets/NowWidget.android.tsx"
+              }
+            },
+            {
+              "name": "HomeworkWidget",
+              "displayName": "Домашка",
+              "description": "Сколько ДЗ осталось на сегодня",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./src/widgets/HomeworkWidget.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "vertical",
+                "initialLayout": "./src/widgets/HomeworkWidget.android.tsx"
               }
             }
           ]
