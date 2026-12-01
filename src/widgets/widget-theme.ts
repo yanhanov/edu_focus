@@ -1,20 +1,21 @@
-/** Light theme for home-screen widgets (match app Colors.light). */
-export const WIDGET_THEME = {
-  WIDGET_ACCENT: '#1B6B4A',
-  WIDGET_ACCENT_SOFT: '#D8EFE4',
-  WIDGET_TEXT: '#1B1B1F',
-  WIDGET_TEXT_SECONDARY: '#60646C',
-  WIDGET_SURFACE: '#FFFFFF',
-  WIDGET_DIVIDER: '#E0E1E6',
+/** Palettes for home-screen widgets — match app `Colors.light` / `Colors.dark`. */
+export const WIDGET_THEME_LIGHT = {
+  accent: '#1B6B4A',
+  text: '#000000',
+  textSecondary: '#60646C',
+  surface: '#FFFFFF',
 } as const;
 
-/** Copy into widget `JSON.parse(...)` — expo-widgets only runs the component body. */
-export const WIDGET_THEME_JSON =
-  '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}';
+export const WIDGET_THEME_DARK = {
+  accent: '#7DDBB3',
+  text: '#FFFFFF',
+  textSecondary: '#B0B4BA',
+  surface: '#000000',
+} as const;
 
-export const WIDGET_ACCENT = WIDGET_THEME.WIDGET_ACCENT;
-export const WIDGET_ACCENT_SOFT = WIDGET_THEME.WIDGET_ACCENT_SOFT;
-export const WIDGET_TEXT = WIDGET_THEME.WIDGET_TEXT;
-export const WIDGET_TEXT_SECONDARY = WIDGET_THEME.WIDGET_TEXT_SECONDARY;
-export const WIDGET_SURFACE = WIDGET_THEME.WIDGET_SURFACE;
-export const WIDGET_DIVIDER = WIDGET_THEME.WIDGET_DIVIDER;
+/**
+ * Copy into widget `JSON.parse(...)` — expo-widgets only serializes the component body.
+ * Imported constants are not available at widget runtime.
+ */
+export const WIDGET_THEMES_JSON =
+  '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}';

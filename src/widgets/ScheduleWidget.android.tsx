@@ -1,106 +1,104 @@
-import { Column, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, padding, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
-import { createWidget } from 'expo-widgets';
+import { Column, Row, Text } from '@expo/ui/jetpack-compose';
+import {
+  background,
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  paddingAll,
+  width,
+} from '@expo/ui/jetpack-compose/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { ScheduleWidgetProps, WidgetLesson } from '@/features/schedule/lib/schedule';
 
-const ScheduleWidget = (props: ScheduleWidgetProps) => {
+const ScheduleWidget = (props: ScheduleWidgetProps, environment: WidgetEnvironment) => {
   'widget';
-  const {
-    WIDGET_ACCENT,
-    WIDGET_ACCENT_SOFT,
-    WIDGET_SURFACE,
-    WIDGET_TEXT,
-    WIDGET_TEXT_SECONDARY,
-  } = JSON.parse(
-    '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}',
+  const themes = JSON.parse(
+    '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}',
   );
+  const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
+  const colors = themes[scheme];
+  const at = new Date();
+  const nowMinutes = at.getHours() * 60 + at.getMinutes();
 
   const toMinutes = (time: string) => {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
   };
 
-  const resolveNow = (today: WidgetLesson[], at = new Date()) => {
-    const nowMinutes = at.getHours() * 60 + at.getMinutes();
-    const current = today.find(
-      (l) => toMinutes(l.start) <= nowMinutes && nowMinutes < toMinutes(l.end),
-    );
-    const next = today.find((l) => toMinutes(l.start) > nowMinutes);
-
-    if (current) {
-      return {
-        badge: 'Сейчас',
-        title: current.title,
-        meta: `${current.start}–${current.end}`,
-        place: current.place,
-      };
+  const windowed = (lessons: WidgetLesson[], limit: number) => {
+    if (lessons.length <= limit) {
+      return lessons;
     }
-    if (next) {
-      const beforeFirst = today.length > 0 && nowMinutes < toMinutes(today[0]!.start);
-      return {
-        badge: beforeFirst ? 'Скоро' : 'Дальше',
-        title: next.title,
-        meta: `${beforeFirst ? 'в' : 'с'} ${next.start}`,
-        place: next.place,
-      };
+    const focus = lessons.findIndex((lesson) => toMinutes(lesson.end) > nowMinutes);
+    if (focus < 0) {
+      return lessons.slice(-limit);
     }
-    return {
-      badge: 'Сегодня',
-      title: today.length === 0 ? 'Пар нет' : 'Свободно',
-      meta: today.length === 0 ? 'Занятий нет' : 'Пары закончились',
-      place: '',
-    };
+    const withPast = focus > 0 ? 1 : 0;
+    const start = Math.max(0, Math.min(focus - withPast, lessons.length - limit));
+    return lessons.slice(start, start + limit);
   };
 
-  const now = resolveNow(props.today);
-  const tomorrow = props.tomorrow.slice(0, 3);
+  const todayRows = windowed(props.today, 5);
+  const tomorrowRows = todayRows.length <= 3 ? props.tomorrow.slice(0, 2) : [];
+
+  const lessonRow = (lesson: WidgetLesson, futureDay = false) => {
+    const start = toMinutes(lesson.start);
+    const end = toMinutes(lesson.end);
+    const phase = futureDay ? 'upcoming' : end <= nowMinutes ? 'past' : start <= nowMinutes ? 'now' : 'upcoming';
+    const timeColor = phase === 'now' ? colors.accent : phase === 'past' ? colors.textSecondary : colors.text;
+    const nameColor = phase === 'past' ? colors.textSecondary : colors.text;
+    return (
+      <Row key={`${lesson.start}-${lesson.title}`} verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+        <Text
+          color={timeColor}
+          maxLines={1}
+          modifiers={[width(42)]}
+          style={{ fontSize: 12, fontWeight: '600', fontFamily: 'monospace' }}>
+          {lesson.start}
+        </Text>
+        <Text
+          color={nameColor}
+          maxLines={1}
+          overflow="ellipsis"
+          modifiers={[fillMaxWidth()]}
+          style={{ fontSize: 13, fontWeight: phase === 'now' ? '700' : '600' }}>
+          {lesson.title}
+        </Text>
+      </Row>
+    );
+  };
 
   return (
     <Column
-      modifiers={[fillMaxSize(), background(WIDGET_SURFACE), paddingAll(16), cornerRadius(24)]}>
-      <Text color={WIDGET_TEXT} style={{ fontSize: 14, fontWeight: '600' }}>
+      verticalArrangement={{ spacedBy: 6 }}
+      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+      <Text color={colors.text} maxLines={1} overflow="ellipsis" style={{ fontSize: 14, fontWeight: '600' }}>
         {props.todayLabel}
       </Text>
-      <Text color={WIDGET_TEXT_SECONDARY} modifiers={[padding(0, 0, 10, 0)]} style={{ fontSize: 11 }}>
+      <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 11 }}>
         {props.weekLabel}
       </Text>
 
-      <Column modifiers={[background(WIDGET_ACCENT_SOFT), cornerRadius(14), paddingAll(12)]}>
-        <Text color={WIDGET_ACCENT} style={{ fontSize: 10, fontWeight: '700' }}>
-          {now.badge}
-        </Text>
-        <Text color={WIDGET_TEXT} maxLines={2} style={{ fontSize: 16, fontWeight: '700', lineHeight: 20 }}>
-          {now.title}
-        </Text>
-        <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 12 }}>
-          {now.meta}
-        </Text>
-        {now.place ? (
-          <Text color={WIDGET_TEXT_SECONDARY} maxLines={1} style={{ fontSize: 11 }}>
-            {now.place}
-          </Text>
-        ) : null}
-      </Column>
-
-      <Text color={WIDGET_TEXT} modifiers={[padding(0, 14, 0, 0)]} style={{ fontSize: 12, fontWeight: '700' }}>
-        {props.tomorrowLabel}
-      </Text>
-      {tomorrow.length === 0 ? (
-        <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 12 }}>
+      {todayRows.length === 0 ? (
+        <Text color={colors.textSecondary} style={{ fontSize: 13 }}>
           Пар нет
         </Text>
       ) : (
-        tomorrow.map((lesson) => (
-          <Text
-            key={`${lesson.start}-${lesson.title}`}
-            color={WIDGET_TEXT_SECONDARY}
-            maxLines={1}
-            style={{ fontSize: 12 }}>
-            {`${lesson.start}  ${lesson.title}`}
-          </Text>
-        ))
+        todayRows.map((lesson) => lessonRow(lesson))
       )}
+
+      {tomorrowRows.length > 0 ? (
+        <Column verticalArrangement={{ spacedBy: 4 }}>
+          <Text
+            color={colors.text}
+            modifiers={[padding(0, 8, 0, 0)]}
+            style={{ fontSize: 12, fontWeight: '700' }}>
+            {props.tomorrowLabel}
+          </Text>
+          {tomorrowRows.map((lesson) => lessonRow(lesson, true))}
+        </Column>
+      ) : null}
     </Column>
   );
 };
@@ -111,5 +109,6 @@ export default createWidget<ScheduleWidgetProps>('ScheduleWidget', ScheduleWidge
   tomorrowLabel: 'Завтра',
   today: [],
   tomorrow: [],
+  colorScheme: 'light',
   updatedAt: 0,
 });

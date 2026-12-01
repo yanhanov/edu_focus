@@ -73,6 +73,7 @@ export type ScheduleWidgetProps = {
   tomorrowLabel: string;
   today: WidgetLesson[];
   tomorrow: WidgetLesson[];
+  colorScheme: 'light' | 'dark';
   updatedAt: number;
 };
 
@@ -318,6 +319,7 @@ export function buildWidgetProps(now = new Date()): ScheduleWidgetProps {
     tomorrowLabel: `Завтра · ${WEEKDAY_SHORT[getWeekday(tomorrow)]}`,
     today: todayLessons.map(toWidgetLesson),
     tomorrow: tomorrowLessons.map(toWidgetLesson),
+    colorScheme: 'light',
     updatedAt: now.getTime(),
   };
 }

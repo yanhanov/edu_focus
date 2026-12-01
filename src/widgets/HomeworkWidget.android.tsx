@@ -1,6 +1,6 @@
 import { Column, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, padding, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
-import { createWidget } from 'expo-widgets';
+import { background, fillMaxSize, fillMaxWidth, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { HomeworkWidgetProps } from '@/widgets/widget-props-types';
 
@@ -10,54 +10,58 @@ const FALLBACK: HomeworkWidgetProps = {
   doneCount: 0,
   lessonCount: 0,
   items: [],
+  colorScheme: 'light',
   updatedAt: 0,
 };
 
-const HomeworkWidget = (props: HomeworkWidgetProps) => {
+const HomeworkWidget = (props: HomeworkWidgetProps, environment: WidgetEnvironment) => {
   'widget';
-  const { WIDGET_TEXT, WIDGET_TEXT_SECONDARY, WIDGET_SURFACE } = JSON.parse(
-    '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}',
+  const themes = JSON.parse(
+    '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}',
   );
-
-  const allDone = props.lessonCount > 0 && props.pendingCount === 0;
-  const statusLine = allDone
-    ? 'Всё сделано'
-    : props.pendingCount > 0
-      ? `${props.pendingCount} осталось`
-      : 'Нет записей';
-  const items = props.items.slice(0, 3);
+  const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
+  const colors = themes[scheme];
+  const items = props.items.slice(0, 4);
 
   return (
     <Column
-      modifiers={[fillMaxSize(), background(WIDGET_SURFACE), paddingAll(12), cornerRadius(20)]}>
-      <Text color={WIDGET_TEXT} style={{ fontSize: 14, fontWeight: '600' }}>
-        Домашка
-      </Text>
-      <Text color={WIDGET_TEXT_SECONDARY} modifiers={[padding(0, 0, 8, 0)]} style={{ fontSize: 11 }}>
-        {`${props.todayLabel} · ${statusLine}`}
-      </Text>
+      verticalArrangement={{ spacedBy: 8 }}
+      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+      <Column verticalArrangement={{ spacedBy: 2 }}>
+        <Text color={colors.text} style={{ fontSize: 14, fontWeight: '600' }}>
+          Домашка
+        </Text>
+        <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 11 }}>
+          {props.todayLabel}
+        </Text>
+      </Column>
 
       {items.length === 0 ? (
-        <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 12 }}>
+        <Text color={colors.textSecondary} style={{ fontSize: 13 }}>
           Записей на сегодня нет
         </Text>
       ) : (
         items.map((item) => (
-          <Column key={`${item.subject}:${item.time}`} modifiers={[paddingAll(4)]}>
+          <Column key={`${item.subject}:${item.time}`} verticalArrangement={{ spacedBy: 2 }}>
             <Text
-              color={item.status === 'done' ? WIDGET_TEXT_SECONDARY : WIDGET_TEXT}
+              color={item.status === 'done' ? colors.textSecondary : colors.text}
               maxLines={1}
-              style={{ fontSize: 12, fontWeight: '600' }}>
-              {item.status === 'done' ? `✓ ${item.subject}` : item.subject}
+              overflow="ellipsis"
+              modifiers={[fillMaxWidth()]}
+              style={{ fontSize: 13, fontWeight: '600' }}>
+              {item.subject}
             </Text>
-            <Text color={WIDGET_TEXT_SECONDARY} maxLines={1} style={{ fontSize: 11 }}>
-              {item.time}
-              {item.preview ? ` · ${item.preview}` : ''}
+            <Text
+              color={colors.textSecondary}
+              maxLines={1}
+              overflow="ellipsis"
+              modifiers={[fillMaxWidth()]}
+              style={{ fontSize: 11 }}>
+              {item.preview || item.time}
             </Text>
           </Column>
         ))
       )}
-
     </Column>
   );
 };

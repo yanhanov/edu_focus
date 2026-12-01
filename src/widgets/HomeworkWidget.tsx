@@ -1,5 +1,13 @@
 import { Text, VStack } from '@expo/ui/swift-ui';
-import { background, font, foregroundStyle, padding } from '@expo/ui/swift-ui/modifiers';
+import {
+  containerBackground,
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  opacity,
+  widgetURL,
+} from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { HomeworkWidgetProps } from '@/widgets/widget-props-types';
@@ -10,61 +18,68 @@ const FALLBACK: HomeworkWidgetProps = {
   doneCount: 0,
   lessonCount: 0,
   items: [],
+  colorScheme: 'light',
   updatedAt: 0,
 };
 
 const HomeworkWidget = (props: HomeworkWidgetProps, environment: WidgetEnvironment) => {
   'widget';
-  const { WIDGET_ACCENT, WIDGET_TEXT, WIDGET_TEXT_SECONDARY, WIDGET_SURFACE } = JSON.parse(
-    '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}',
+  const themes = JSON.parse(
+    '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}',
   );
-
-  const allDone = props.lessonCount > 0 && props.pendingCount === 0;
+  const scheme = (environment.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
+  const colors = themes[scheme];
   const small = environment.widgetFamily === 'systemSmall';
+  const hasRecords = props.pendingCount > 0 || props.doneCount > 0;
+  const allDone = hasRecords && props.pendingCount === 0;
   const items = props.items.slice(0, small ? 0 : 4);
 
-  const statusLine = allDone
-    ? 'Всё сделано'
-    : props.pendingCount > 0
-      ? `${props.pendingCount} осталось${props.doneCount > 0 ? ` · ${props.doneCount} готово` : ''}`
-      : 'Нет записей ДЗ';
+  const homeModifiers = [
+    containerBackground(colors.surface, 'widget'),
+    widgetURL('edufocus://homework'),
+    frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
+  ];
 
   if (small) {
+    const word = allDone ? 'готово' : hasRecords ? 'осталось' : 'записей';
+    const value = allDone ? '✓' : hasRecords ? String(props.pendingCount) : '—';
     return (
-      <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 16 }), background(WIDGET_SURFACE)]}>
-        <Text modifiers={[font({ size: 11 }), foregroundStyle(WIDGET_TEXT_SECONDARY)]}>{props.todayLabel}</Text>
-        <Text modifiers={[font({ size: 22, weight: 'bold' }), foregroundStyle(WIDGET_ACCENT)]}>
-          {allDone ? '✓' : String(props.pendingCount)}
-        </Text>
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(WIDGET_TEXT)]}>{statusLine}</Text>
+      <VStack alignment="leading" spacing={6} modifiers={homeModifiers}>
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(colors.textSecondary)]}>{props.todayLabel}</Text>
+        <Text modifiers={[font({ size: 28, weight: 'bold' }), foregroundStyle(colors.accent)]}>{value}</Text>
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(colors.text)]}>{word}</Text>
       </VStack>
     );
   }
 
   return (
-    <VStack alignment="leading" spacing={10} modifiers={[padding({ all: 16 }), background(WIDGET_SURFACE)]}>
+    <VStack alignment="leading" spacing={8} modifiers={homeModifiers}>
       <VStack alignment="leading" spacing={2}>
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(WIDGET_TEXT)]}>Домашка</Text>
-        <Text modifiers={[font({ size: 11 }), foregroundStyle(WIDGET_TEXT_SECONDARY)]}>
-          {props.todayLabel} · {statusLine}
+        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(colors.text)]}>Домашка</Text>
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(colors.textSecondary), lineLimit(1)]}>
+          {props.todayLabel}
         </Text>
       </VStack>
 
       {items.length === 0 ? (
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(WIDGET_TEXT_SECONDARY)]}>Записей на сегодня нет</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle(colors.textSecondary)]}>Записей на сегодня нет</Text>
       ) : (
         items.map((item) => (
-          <VStack key={`${item.subject}:${item.time}`} alignment="leading" spacing={2}>
+          <VStack
+            key={`${item.subject}:${item.time}`}
+            alignment="leading"
+            spacing={2}
+            modifiers={[opacity(item.status === 'done' ? 0.55 : 1)]}>
             <Text
               modifiers={[
                 font({ size: 13, weight: 'semibold' }),
-                foregroundStyle(item.status === 'done' ? WIDGET_TEXT_SECONDARY : WIDGET_TEXT),
+                foregroundStyle(item.status === 'done' ? colors.textSecondary : colors.text),
+                lineLimit(1),
               ]}>
-              {item.status === 'done' ? `✓ ${item.subject}` : item.subject}
+              {item.subject}
             </Text>
-            <Text modifiers={[font({ size: 11 }), foregroundStyle(WIDGET_TEXT_SECONDARY)]}>
-              {item.time}
-              {item.preview ? ` · ${item.preview}` : ''}
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(colors.textSecondary), lineLimit(1)]}>
+              {item.preview || item.time}
             </Text>
           </VStack>
         ))

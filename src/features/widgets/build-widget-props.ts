@@ -1,3 +1,5 @@
+import { Appearance } from 'react-native';
+
 import { homeworkSummary } from '@/features/homework/lib/homework';
 import {
   groupHomeworkStatus,
@@ -6,7 +8,7 @@ import {
   pickHomeworkEntryForLessons,
 } from '@/features/homework/lib/homework-subject';
 import { loadHomeworkMap, type HomeworkMap } from '@/features/homework/lib/homework';
-import { getCachedProfile } from '@/features/profile/lib/profile';
+import { getCachedProfile, resolveColorScheme } from '@/features/profile/lib/profile';
 import { getGroup } from '@/features/schedule/data/groups';
 import {
   buildWidgetProps,
@@ -21,10 +23,15 @@ import type {
   HomeworkWidgetItem,
   HomeworkWidgetProps,
   NowWidgetProps,
+  WidgetColorScheme,
 } from '@/widgets/widget-props-types';
 import { resolveNowLessonState } from '@/widgets/widget-lesson-state';
 
 export type { HomeworkWidgetItem, HomeworkWidgetProps, NowWidgetProps } from '@/widgets/widget-props-types';
+
+function resolveWidgetColorScheme(): WidgetColorScheme {
+  return resolveColorScheme(getCachedProfile().theme, Appearance.getColorScheme());
+}
 
 export function buildNowWidgetProps(
   schedule: ScheduleWidgetProps,
@@ -33,16 +40,22 @@ export function buildNowWidgetProps(
   const state = resolveNowLessonState(schedule.today, now);
   return {
     todayLabel: schedule.todayLabel,
+    kind: state.kind,
     badge: state.badge,
     title: state.title,
     meta: state.meta,
     place: state.place,
     remainingCount: state.remainingCount,
+    colorScheme: schedule.colorScheme,
     updatedAt: schedule.updatedAt,
   };
 }
 
-export function buildHomeworkWidgetProps(now = new Date(), map?: HomeworkMap): HomeworkWidgetProps {
+export function buildHomeworkWidgetProps(
+  now = new Date(),
+  map?: HomeworkMap,
+  colorScheme: WidgetColorScheme = 'light',
+): HomeworkWidgetProps {
   const profile = getCachedProfile();
   const todayIso = toIsoDate(now);
   const lessons = getLessonsForDate(now, getGroup(profile.groupId).lessons, profile.subgroup);
@@ -91,16 +104,18 @@ export function buildHomeworkWidgetProps(now = new Date(), map?: HomeworkMap): H
     doneCount,
     lessonCount: subjectGroups.length,
     items: items.slice(0, 6),
+    colorScheme,
     updatedAt: now.getTime(),
   };
 }
 
 export async function buildAllWidgetSnapshots(now = new Date()) {
   const map = await loadHomeworkMap();
-  const schedule = buildWidgetProps(now);
+  const colorScheme = resolveWidgetColorScheme();
+  const schedule: ScheduleWidgetProps = { ...buildWidgetProps(now), colorScheme };
   return {
     schedule,
     now: buildNowWidgetProps(schedule, now),
-    homework: buildHomeworkWidgetProps(now, map),
+    homework: buildHomeworkWidgetProps(now, map, colorScheme),
   };
 }

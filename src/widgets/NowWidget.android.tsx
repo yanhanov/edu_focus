@@ -1,64 +1,67 @@
 import { Column, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, padding, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
-import { createWidget } from 'expo-widgets';
+import { background, fillMaxSize, fillMaxWidth, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { NowWidgetProps } from '@/widgets/widget-props-types';
 
 const FALLBACK: NowWidgetProps = {
   todayLabel: 'Сегодня',
-  badge: 'Сейчас',
+  kind: 'empty',
+  badge: 'Свободно',
   title: 'Откройте приложение',
-  meta: '—',
+  meta: '',
   place: '',
   remainingCount: 0,
+  colorScheme: 'light',
   updatedAt: 0,
 };
 
-const NowWidget = (props: NowWidgetProps) => {
+const NowWidget = (props: NowWidgetProps, environment: WidgetEnvironment) => {
   'widget';
-  const { WIDGET_ACCENT, WIDGET_ACCENT_SOFT, WIDGET_SURFACE, WIDGET_TEXT, WIDGET_TEXT_SECONDARY } =
-    JSON.parse(
-      '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}',
+  const themes = JSON.parse(
+    '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}',
+  );
+  const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
+  const colors = themes[scheme];
+
+  if (props.kind === 'empty') {
+    return (
+      <Column
+        verticalArrangement={{ spacedBy: 6 }}
+        modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+        <Text color={colors.textSecondary} style={{ fontSize: 11 }}>
+          {props.todayLabel}
+        </Text>
+        <Text color={colors.text} maxLines={2} overflow="ellipsis" style={{ fontSize: 17, fontWeight: '700' }}>
+          {props.title}
+        </Text>
+      </Column>
     );
-  const accentCard = props.badge === 'Сейчас';
+  }
 
   return (
     <Column
-      modifiers={[
-        fillMaxSize(),
-        background(WIDGET_SURFACE),
-        paddingAll(12),
-        cornerRadius(20),
-      ]}>
-      <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 11 }}>
+      verticalArrangement={{ spacedBy: 6 }}
+      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+      <Text color={colors.textSecondary} style={{ fontSize: 11 }}>
         {props.todayLabel}
       </Text>
-      <Column
-        modifiers={[
-          background(accentCard ? WIDGET_ACCENT_SOFT : WIDGET_SURFACE),
-          cornerRadius(12),
-          paddingAll(10),
-        ]}>
-        <Text color={WIDGET_ACCENT} style={{ fontSize: 10, fontWeight: '700' }}>
-          {props.badge}
-        </Text>
-        <Text color={WIDGET_TEXT} maxLines={2} style={{ fontSize: 15, fontWeight: '700', lineHeight: 19 }}>
-          {props.title}
-        </Text>
-        <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 12 }}>
+      <Text color={colors.accent} style={{ fontSize: 10, fontWeight: '700' }}>
+        {props.badge}
+      </Text>
+      <Text
+        color={colors.text}
+        maxLines={2}
+        overflow="ellipsis"
+        modifiers={[fillMaxWidth()]}
+        style={{ fontSize: 17, fontWeight: '700', lineHeight: 21 }}>
+        {props.title}
+      </Text>
+      {props.meta ? (
+        <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 12 }}>
           {props.meta}
         </Text>
-        {props.place ? (
-          <Text color={WIDGET_TEXT_SECONDARY} maxLines={1} style={{ fontSize: 11 }}>
-            {props.place}
-          </Text>
-        ) : null}
-        {props.remainingCount > 0 ? (
-          <Text color={WIDGET_ACCENT} modifiers={[padding(4, 0, 0, 0)]} style={{ fontSize: 11, fontWeight: '600' }}>
-            {`Ещё ${props.remainingCount} пар`}
-          </Text>
-        ) : null}
-      </Column>
+      ) : null}
     </Column>
   );
 };
