@@ -67,13 +67,19 @@ export function buildHomeworkWidgetProps(
 ): HomeworkWidgetProps {
   const showTomorrow = dayIsOver(schedule.today, now) && schedule.tomorrow.length > 0;
   const lessons = showTomorrow ? schedule.tomorrow : schedule.today;
-  const items: HomeworkWidgetItem[] = lessons
-    .filter((lesson) => lesson.homework === 'todo')
-    .map((lesson) => ({
+  const items: HomeworkWidgetItem[] = [];
+  const seen = new Set<string>();
+  for (const lesson of lessons) {
+    if (lesson.homework !== 'todo' || seen.has(lesson.title)) {
+      continue;
+    }
+    seen.add(lesson.title);
+    items.push({
       subject: lesson.title,
       time: lesson.start,
-      status: 'todo' as const,
-    }));
+      status: 'todo',
+    });
+  }
 
   return {
     dayLabel: showTomorrow ? 'Завтра' : 'Сегодня',

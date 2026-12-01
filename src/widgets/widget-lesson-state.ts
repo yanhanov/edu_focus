@@ -38,6 +38,24 @@ function fromLesson(
   };
 }
 
+/** One homework item per subject, even if that subject has several pairs today. */
+export function uniqueTodoHomeworkCount(lessons: WidgetLesson[]): number {
+  let count = 0;
+  for (let index = 0; index < lessons.length; index += 1) {
+    const lesson = lessons[index]!;
+    if (lesson.homework !== 'todo') {
+      continue;
+    }
+    const first = lessons.findIndex(
+      (other) => other.homework === 'todo' && other.title === lesson.title,
+    );
+    if (first === index) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function dayIsOver(lessons: WidgetLesson[], at = new Date()): boolean {
   if (lessons.length === 0) {
     return true;
