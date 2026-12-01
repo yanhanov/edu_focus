@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half + 2,
-    borderRadius: Spacing.five,
-    borderWidth: 1,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   chipCompact: {
     paddingVertical: 2,

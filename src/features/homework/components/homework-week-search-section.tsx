@@ -44,22 +44,20 @@ export function HomeworkWeekSearchSection({
 
   return (
     <ThemedView style={styles.wrap}>
+      <ThemedText style={styles.sectionTitle}>На этой неделе</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Результаты на неделе пн–сб
+        Понедельник — суббота · {hits.length} {hits.length === 1 ? 'день' : hits.length < 5 ? 'дня' : 'дней'}
       </ThemedText>
       {hits.map((hit) => {
         const isToday = hit.date.getTime() === todayStart;
         return (
           <ThemedView key={hit.dateIso} style={styles.dayBlock}>
             <ThemedView style={styles.dayHeader}>
-              <ThemedText type="smallBold">
-                {WEEKDAY_LABELS[hit.day]}, {formatDate(hit.date)}
+              <ThemedText style={styles.dayTitle}>{WEEKDAY_LABELS[hit.day]}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {formatDate(hit.date)}
+                {isToday ? ' · сегодня' : ''}
               </ThemedText>
-              {isToday ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  сегодня
-                </ThemedText>
-              ) : null}
             </ThemedView>
             <ThemedView style={styles.list}>
               {hit.groups.map((item) => (
@@ -84,15 +82,25 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     backgroundColor: 'transparent',
   },
+  sectionTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
   dayBlock: {
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
   dayHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: 2,
     backgroundColor: 'transparent',
+  },
+  dayTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   list: {
     gap: Spacing.two,

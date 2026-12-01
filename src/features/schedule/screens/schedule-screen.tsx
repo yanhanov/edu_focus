@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
@@ -42,6 +42,10 @@ import {
   weekParityLabel,
   type Weekday,
 } from '@/features/schedule/lib/schedule';
+import {
+  consumeScheduleLessonFocus,
+  type ScheduleLessonFocus,
+} from '@/features/schedule/lib/schedule-focus';
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
 
 export default function ScheduleScreen() {
@@ -57,6 +61,7 @@ export default function ScheduleScreen() {
   const todayWeekday = getWeekday(now);
   const initialDay = todayWeekday === 7 ? 1 : todayWeekday;
   const [selectedDay, setSelectedDay] = useState<Exclude<Weekday, 7>>(initialDay);
+  const [lessonScrollTarget, setLessonScrollTarget] = useState<ScheduleLessonFocus | null>(null);
   const pagerRef = useRef<FlatList<Exclude<Weekday, 7>>>(null);
 
   const selectedDate = dateForWeekday(now, selectedDay);
@@ -87,6 +92,18 @@ export default function ScheduleScreen() {
       scrollToDay(day, true);
     },
     [scrollToDay],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const focus = consumeScheduleLessonFocus();
+      if (!focus) {
+        return;
+      }
+      setLessonScrollTarget(focus);
+      setSelectedDay(focus.weekday);
+      scrollToDay(focus.weekday, true);
+    }, [scrollToDay]),
   );
 
   const onPagerScrollEnd = useCallback(
@@ -214,6 +231,10 @@ export default function ScheduleScreen() {
               pageWidth={pageWidth}
               bottomInset={insets.bottom}
               currentLessonId={currentLessonId}
+              focusLessonId={
+                lessonScrollTarget?.weekday === day ? lessonScrollTarget.lessonId : undefined
+              }
+              onFocusScrollDone={() => setLessonScrollTarget(null)}
               onOpenHomework={openLesson}
             />
           )}

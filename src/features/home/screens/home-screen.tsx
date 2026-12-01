@@ -52,8 +52,21 @@ import {
   WEEKDAY_SHORT,
   weekParityLabel,
   type NowStatus,
+  type Weekday,
 } from '@/features/schedule/lib/schedule';
+import { requestScheduleLessonFocus } from '@/features/schedule/lib/schedule-focus';
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
+
+function openHomeworkTab() {
+  router.navigate('/homework');
+}
+
+function openScheduleFocusedLesson(weekday: Weekday, lessonId: string) {
+  if (weekday !== 7 && lessonId) {
+    requestScheduleLessonFocus({ lessonId, weekday });
+  }
+  router.navigate('/schedule');
+}
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -141,7 +154,7 @@ export default function HomeScreen() {
           <QuickAction
             icon={{ ios: 'book.closed.fill', android: 'menu_book' }}
             label="Домашка"
-            onPress={() => router.navigate('/homework')}
+            onPress={openHomeworkTab}
           />
           <QuickAction
             icon={{ ios: 'calendar', android: 'calendar_month' }}
@@ -151,36 +164,47 @@ export default function HomeScreen() {
         </ThemedView>
 
         <ThemedView style={styles.statsRow}>
-          <ElevatedSurface style={styles.statCard} hairline={hairline}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Пары сегодня
-            </ThemedText>
-            <ThemedText style={styles.statValue}>
-              {doneToday}
-              <ThemedText style={styles.statValueMuted}> / {todayLessons.length || '—'}</ThemedText>
-            </ThemedText>
-            {todayLessons.length > 0 ? (
-              <ThemedView style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: theme.accent },
-                  ]}
-                />
-              </ThemedView>
-            ) : null}
-          </ElevatedSurface>
-          <ElevatedSurface style={styles.statCard} hairline={hairline}>
-            <ThemedText type="small" themeColor="textSecondary">
-              ДЗ на сегодня
-            </ThemedText>
-            <ThemedText style={styles.statValue}>
-              {pendingHomeworkCount > 0 ? pendingHomeworkCount : '✓'}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {pendingHomeworkCount > 0 ? 'осталось сделать' : 'всё закрыто'}
-            </ThemedText>
-          </ElevatedSurface>
+          <Pressable
+            onPress={() => {
+              const first = currentLesson?.id ?? todayLessons[0]?.id ?? '';
+              openScheduleFocusedLesson(weekday, first);
+            }}
+            style={({ pressed }) => [styles.statPressable, pressed && styles.pressed]}>
+            <ElevatedSurface style={styles.statCard} hairline={hairline}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Пары сегодня
+              </ThemedText>
+              <ThemedText style={styles.statValue}>
+                {doneToday}
+                <ThemedText style={styles.statValueMuted}> / {todayLessons.length || '—'}</ThemedText>
+              </ThemedText>
+              {todayLessons.length > 0 ? (
+                <ThemedView style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { width: `${Math.round(progressRatio * 100)}%`, backgroundColor: theme.accent },
+                    ]}
+                  />
+                </ThemedView>
+              ) : null}
+            </ElevatedSurface>
+          </Pressable>
+          <Pressable
+            onPress={openHomeworkTab}
+            style={({ pressed }) => [styles.statPressable, pressed && styles.pressed]}>
+            <ElevatedSurface style={styles.statCard} hairline={hairline}>
+              <ThemedText type="small" themeColor="textSecondary">
+                ДЗ на сегодня
+              </ThemedText>
+              <ThemedText style={styles.statValue}>
+                {pendingHomeworkCount > 0 ? pendingHomeworkCount : '✓'}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {pendingHomeworkCount > 0 ? 'осталось сделать' : 'всё закрыто'}
+              </ThemedText>
+            </ElevatedSurface>
+          </Pressable>
         </ThemedView>
 
         <Pressable onPress={openCurrentHomework} style={({ pressed }) => pressed && styles.pressed}>
@@ -239,6 +263,7 @@ export default function HomeScreen() {
                   key={subjectGroup.key}
                   lessons={subjectGroup.lessons}
                   date={todayIso}
+                  weekday={weekday}
                   status={nowStatus}
                   nowMinutes={nowMinutes}
                   homeworkMap={homeworkMap}
@@ -377,6 +402,7 @@ function SectionHeader({
 function LessonTimelineRow({
   lessons,
   date,
+  weekday,
   status,
   nowMinutes,
   homeworkMap,
@@ -385,6 +411,7 @@ function LessonTimelineRow({
 }: {
   lessons: Lesson[];
   date: string;
+  weekday: Weekday;
   status: NowStatus;
   nowMinutes: number;
   homeworkMap: HomeworkMap;
@@ -419,17 +446,16 @@ function LessonTimelineRow({
             isPast && !isNow && { opacity: 0.45 },
           ]}
         />
-        {showRail ? (
-          <View style={[styles.timelineLine, { backgroundColor: theme.backgroundSelected }]} />
-        ) : null}
+        <View
+          style={[
+            styles.timelineLine,
+            { backgroundColor: theme.backgroundSelected },
+            !showRail && styles.timelineLineLast,
+          ]}
+        />
       </ThemedView>
       <Pressable
-        onPress={() =>
-          router.push({
-            pathname: '/lesson',
-            params: { lessonId: openLessonId, date },
-          })
-        }
+        onPress={() => openScheduleFocusedLesson(weekday, openLessonId)}
         style={({ pressed }) => [styles.timelineCardWrap, pressed && styles.pressed]}>
         <ThemedView
           type="backgroundElement"
@@ -593,6 +619,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
+  statPressable: {
+    flex: 1,
+  },
   statCard: {
     flex: 1,
     gap: Spacing.one,
@@ -699,12 +728,14 @@ const styles = StyleSheet.create({
   },
   timelineRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
   timelineRail: {
     width: 20,
     alignItems: 'center',
+    alignSelf: 'stretch',
     backgroundColor: 'transparent',
   },
   timelineDot: {
@@ -713,6 +744,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 2,
     marginTop: Spacing.three + 2,
+    zIndex: 1,
   },
   timelineLine: {
     flex: 1,
@@ -720,7 +752,11 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     marginTop: Spacing.one,
     marginBottom: -Spacing.two,
-    minHeight: 24,
+    minHeight: Spacing.two,
+    alignSelf: 'center',
+  },
+  timelineLineLast: {
+    marginBottom: 0,
   },
   timelineCardWrap: {
     flex: 1,

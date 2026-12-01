@@ -5,6 +5,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppIcon } from '@/shared/ui/app-icon';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
+import { cardShadow, surfaceHairline } from '@/shared/ui/elevated-surface';
 import { Spacing } from '@/shared/theme/theme';
 import { homeworkSummary } from '@/features/homework/hooks/use-homework';
 import { HomeworkStatusChip } from '@/features/homework/components/homework-status-chip';
@@ -22,6 +23,7 @@ import {
 } from '@/features/homework/lib/homework';
 import { LessonTypeBadge } from '@/features/schedule/components/lesson-type-badge';
 import type { Lesson } from '@/features/schedule/data/schedule-11701126';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useTheme } from '@/shared/hooks/use-theme';
 
 export type HomeworkRowProps = {
@@ -50,12 +52,15 @@ export function HomeworkRow({
   nested = false,
 }: HomeworkRowProps) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
   const primary = lessons[0]!;
   const entry =
     entryOverride ?? pickHomeworkEntryForLessons(date, lessons, homeworkMap);
   const summary = homeworkSummary(entry);
   const photos = entry?.photos.slice(0, 3) ?? [];
   const completion = groupHomeworkStatus(date, lessons, homeworkMap);
+  const isDone = completion === 'done';
   const openTargetId = entry?.lessonId ?? primary.id;
   const { start: timeStart, end: timeEnd } = homeworkRowTimeColumn(lessons);
   const slotTimes = lessons.length > 1 ? formatLessonTimes(lessons) : null;
@@ -77,10 +82,20 @@ export function HomeworkRow({
       style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
         type={nested ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.card}>
+        style={[
+          styles.card,
+          !nested && cardShadow(scheme, false),
+          {
+            borderColor: nested ? 'transparent' : hairline,
+            borderWidth: nested ? 0 : StyleSheet.hairlineWidth,
+          },
+          isDone && summary.hasContent && { opacity: 0.82 },
+        ]}>
         <ThemedView style={styles.timeCol}>
-          <ThemedText type="smallBold">{timeStart}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="smallBold" style={styles.timeText}>
+            {timeStart}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.timeText}>
             {timeEnd}
           </ThemedText>
         </ThemedView>
@@ -92,7 +107,7 @@ export function HomeworkRow({
                 {lessonTypes.length === 1 ? (
                   <LessonTypeBadge type={lessonTypes[0]!} />
                 ) : (
-                  <ThemedText type="small" themeColor="textSecondary">
+                  <ThemedText type="smallBold" themeColor="textSecondary">
                     {lessons.length} пары
                   </ThemedText>
                 )}
@@ -132,7 +147,11 @@ export function HomeworkRow({
           {summary.hasContent ? (
             <>
               {summary.text ? (
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                <ThemedText
+                  type="small"
+                  themeColor={isDone ? 'textSecondary' : undefined}
+                  numberOfLines={3}
+                  style={!isDone ? { color: theme.text } : undefined}>
                   {summary.text}
                 </ThemedText>
               ) : null}
@@ -155,7 +174,7 @@ export function HomeworkRow({
               ) : null}
             </>
           ) : (
-            <ThemedView style={styles.addRow}>
+            <ThemedView style={[styles.addPill, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}>
               <AppIcon ios="plus" android="add" color={theme.accent} size={16} />
               <ThemedText type="smallBold" style={{ color: theme.accent }}>
                 {emptyLabel ?? 'Открыть'}
@@ -163,6 +182,8 @@ export function HomeworkRow({
             </ThemedView>
           )}
         </ThemedView>
+
+        <AppIcon ios="chevron.right" android="chevron_right" color={theme.textSecondary} size={16} />
       </ThemedView>
     </Pressable>
   );
@@ -171,19 +192,25 @@ export function HomeworkRow({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Spacing.three + 4,
   },
   timeCol: {
-    width: 44,
+    width: 48,
     gap: 2,
+    paddingTop: 2,
     backgroundColor: 'transparent',
+  },
+  timeText: {
+    fontVariant: ['tabular-nums'],
   },
   body: {
     flex: 1,
-    gap: Spacing.one,
+    gap: Spacing.one + 2,
     backgroundColor: 'transparent',
+    minWidth: 0,
   },
   subjectRow: {
     flexDirection: 'row',
@@ -194,7 +221,8 @@ const styles = StyleSheet.create({
   },
   subjectTitle: {
     flex: 1,
-    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 20,
   },
   nestedTitle: {
     flex: 1,
@@ -208,14 +236,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: Spacing.one,
-    maxWidth: '46%',
+    maxWidth: '52%',
     backgroundColor: 'transparent',
   },
-  addRow: {
+  addPill: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
-    backgroundColor: 'transparent',
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: Spacing.half + 4,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   thumbs: {
     flexDirection: 'row',
@@ -235,6 +267,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.82,
   },
 });

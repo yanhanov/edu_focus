@@ -19,7 +19,13 @@ import { HomeworkStatusChip } from '@/features/homework/components/homework-stat
 import { AppIcon } from '@/shared/ui/app-icon';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
+import {
+  ElevatedSurface,
+  onAccentColor,
+  surfaceHairline,
+} from '@/shared/ui/elevated-surface';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useTheme } from '@/shared/hooks/use-theme';
 import {
   createItemId,
@@ -51,6 +57,9 @@ function linkHost(url: string): string {
 
 export default function HomeworkEntryScreen() {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
+  const onAccent = onAccentColor(scheme);
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ lessonId?: string; date?: string }>();
   const lessonId = typeof params.lessonId === 'string' ? params.lessonId : '';
@@ -220,18 +229,22 @@ export default function HomeworkEntryScreen() {
           style={[
             styles.topBar,
             {
-              paddingTop: insets.top + Spacing.two,
-              borderBottomColor: theme.backgroundElement,
+              paddingTop: insets.top + Spacing.three,
+              borderBottomColor: hairline,
             },
           ]}>
           <Pressable
             onPress={() => router.back()}
             hitSlop={12}
-            style={({ pressed }) => [styles.topButton, pressed && styles.pressed]}>
-            <AppIcon ios="chevron.left" android="arrow_back" color={theme.text} size={22} />
+            style={({ pressed }) => [
+              styles.topButton,
+              { borderColor: hairline, backgroundColor: theme.backgroundElement },
+              pressed && styles.pressed,
+            ]}>
+            <AppIcon ios="chevron.left" android="arrow_back" color={theme.text} size={20} />
           </Pressable>
           <ThemedView style={styles.topCenter}>
-            <ThemedText type="smallBold" numberOfLines={1}>
+            <ThemedText style={styles.topTitle} numberOfLines={2}>
               {lesson.subject}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
@@ -240,8 +253,12 @@ export default function HomeworkEntryScreen() {
           </ThemedView>
           <Pressable
             onPress={() => router.back()}
-            style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}>
-            <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            style={({ pressed }) => [
+              styles.doneButton,
+              { backgroundColor: theme.accent },
+              pressed && styles.pressed,
+            ]}>
+            <ThemedText type="smallBold" style={{ color: onAccent }}>
               Готово
             </ThemedText>
           </Pressable>
@@ -253,20 +270,20 @@ export default function HomeworkEntryScreen() {
             styles.content,
             { paddingBottom: insets.bottom + Spacing.five },
           ]}>
-          <ThemedView style={styles.statusRow}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Статус
-            </ThemedText>
-            <HomeworkStatusChip
-              status={entry.done ? 'done' : 'todo'}
-              onToggle={() => {
-                setSaveLabel('Сохранение…');
-                setEntry({ ...entry, done: !entry.done });
-              }}
-            />
-          </ThemedView>
+          <ElevatedSurface hairline={hairline} style={styles.statusCard}>
+            <ThemedView style={styles.statusRow}>
+              <ThemedText type="smallBold">Статус задания</ThemedText>
+              <HomeworkStatusChip
+                status={entry.done ? 'done' : 'todo'}
+                onToggle={() => {
+                  setSaveLabel('Сохранение…');
+                  setEntry({ ...entry, done: !entry.done });
+                }}
+              />
+            </ThemedView>
+          </ElevatedSurface>
 
-          <ThemedView type="backgroundElement" style={styles.composer}>
+          <ElevatedSurface hairline={hairline} style={styles.composer}>
             <TextInput
               value={entry.text}
               editable={loaded}
@@ -328,7 +345,7 @@ export default function HomeworkEntryScreen() {
                 </Pressable>
               </ThemedView>
             ))}
-          </ThemedView>
+          </ElevatedSurface>
 
           <ThemedText type="small" themeColor="textSecondary" style={styles.saveHint}>
             {saveLabel}
@@ -340,7 +357,8 @@ export default function HomeworkEntryScreen() {
             styles.toolbar,
             {
               paddingBottom: insets.bottom + Spacing.two,
-              borderTopColor: theme.backgroundElement,
+              borderTopColor: hairline,
+              backgroundColor: theme.background,
             },
           ]}>
           {linkOpen ? (
@@ -372,7 +390,7 @@ export default function HomeworkEntryScreen() {
                   { backgroundColor: theme.accent },
                   pressed && styles.pressed,
                 ]}>
-                <ThemedText type="smallBold" style={{ color: theme.background }}>
+                <ThemedText type="smallBold" style={{ color: onAccent }}>
                   Ок
                 </ThemedText>
               </Pressable>
@@ -423,12 +441,18 @@ function ToolButton({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.tool, pressed && styles.pressed]}>
-      <ThemedView style={[styles.toolIcon, { backgroundColor: theme.accentSoft }]}>
+      <ThemedView
+        style={[
+          styles.toolIcon,
+          { backgroundColor: theme.backgroundElement, borderColor: hairline },
+        ]}>
         <AppIcon ios={ios} android={android} color={theme.accent} size={20} />
       </ThemedView>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="smallBold" style={{ fontSize: 12 }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -451,24 +475,34 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.two,
-    paddingBottom: Spacing.two,
-    gap: Spacing.one,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+    gap: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   topButton: {
     width: 44,
     height: 44,
+    borderRadius: Spacing.three + 2,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   topCenter: {
     flex: 1,
     backgroundColor: 'transparent',
+    gap: 2,
+  },
+  topTitle: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   doneButton: {
-    paddingHorizontal: Spacing.two,
-    height: 44,
+    paddingHorizontal: Spacing.three,
+    height: 40,
+    borderRadius: Spacing.three + 2,
     justifyContent: 'center',
   },
   content: {
@@ -476,8 +510,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    gap: Spacing.two,
+    paddingTop: Spacing.four,
+    gap: Spacing.three,
+  },
+  statusCard: {
+    padding: Spacing.three,
   },
   statusRow: {
     flexDirection: 'row',
@@ -486,14 +523,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   composer: {
-    borderRadius: Spacing.three,
     padding: Spacing.three,
     gap: Spacing.three,
   },
   input: {
-    minHeight: 180,
+    minHeight: 200,
     fontSize: 17,
-    lineHeight: 24,
+    lineHeight: 26,
     padding: 0,
   },
   photoRow: {
@@ -506,7 +542,7 @@ const styles = StyleSheet.create({
   photo: {
     width: 120,
     height: 120,
-    borderRadius: Spacing.two,
+    borderRadius: Spacing.three,
   },
   photoRemove: {
     position: 'absolute',
@@ -554,9 +590,10 @@ const styles = StyleSheet.create({
     minWidth: 88,
   },
   toolIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: Spacing.three + 2,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -574,15 +611,15 @@ const styles = StyleSheet.create({
   },
   linkInput: {
     flex: 1,
-    borderRadius: Spacing.five,
+    borderRadius: Spacing.four,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.two + 2,
     fontSize: 16,
   },
   linkAdd: {
     height: 40,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.five,
+    borderRadius: Spacing.three + 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

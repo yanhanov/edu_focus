@@ -41,7 +41,7 @@ export function ProfileSection({
   return (
     <ThemedView style={styles.section}>
       <ThemedView style={styles.sectionHead}>
-        <ThemedText type="smallBold">{title}</ThemedText>
+        <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
         {subtitle ? (
           <ThemedText type="small" themeColor="textSecondary">
             {subtitle}
@@ -561,8 +561,15 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   sectionHead: {
-    gap: 2,
+    gap: Spacing.half,
     backgroundColor: "transparent",
+    paddingHorizontal: Spacing.half,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+    letterSpacing: -0.2,
   },
   block: {
     gap: Spacing.two,
@@ -575,7 +582,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   groupList: {
-    borderRadius: Spacing.three,
+    borderRadius: Spacing.three + 4,
     overflow: "hidden",
   },
   groupRow: {

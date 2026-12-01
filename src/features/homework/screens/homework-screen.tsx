@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/shared/ui/app-icon';
@@ -21,7 +21,11 @@ import { useNow } from '@/shared/hooks/use-now';
 import { useProfile } from '@/features/profile/hooks/use-profile';
 import { useTheme } from '@/shared/hooks/use-theme';
 import { groupHomeworkBySubject, homeworkDateHeading } from '@/features/homework/lib/homework-subject';
-import { listHomeworkEntries } from '@/features/homework/lib/homework';
+import {
+  homeworkCompletionStatus,
+  homeworkKey,
+  listHomeworkEntries,
+} from '@/features/homework/lib/homework';
 import {
   getMatchingLessonsForWeek,
   isIsoInStudyWeek,
@@ -45,6 +49,26 @@ export default function HomeworkListScreen() {
   const todayIso = toIsoDate(now);
   const weekSearchActive = search.query.trim().length > 0;
   const todayLessons = getLessonsForDate(now, group.lessons, profile.subgroup);
+
+  const todayStats = useMemo(() => {
+    let todo = 0;
+    let done = 0;
+    let tracked = 0;
+    for (const lesson of todayLessons) {
+      const status = homeworkCompletionStatus(homeworkMap[homeworkKey(todayIso, lesson.id)]);
+      if (status === 'none') {
+        continue;
+      }
+      tracked += 1;
+      if (status === 'done') {
+        done += 1;
+      } else {
+        todo += 1;
+      }
+    }
+    return { todo, done, tracked, slots: todayLessons.length };
+  }, [todayLessons, homeworkMap, todayIso]);
+
   const weekSearchHitCount = useMemo(() => {
     if (!weekSearchActive) {
       return 0;
@@ -87,6 +111,7 @@ export default function HomeworkListScreen() {
 
   const showEmptySearch =
     weekSearchActive && weekSearchHitCount === 0 && subjectGroups.length === 0;
+  const showStats = !weekSearchActive && todayLessons.length > 0;
 
   return (
     <ThemedView style={styles.screen}>
@@ -127,6 +152,46 @@ export default function HomeworkListScreen() {
           />
         </AnimatedSearchSlot>
 
+        {showStats ? (
+          <ThemedView style={styles.statsRow}>
+            <ElevatedSurface style={styles.statCard} hairline={hairline}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Сегодня
+              </ThemedText>
+              <ThemedText style={styles.statValue}>{todayStats.todo}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                осталось
+              </ThemedText>
+            </ElevatedSurface>
+            <ElevatedSurface style={styles.statCard} hairline={hairline}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Готово
+              </ThemedText>
+              <ThemedText style={styles.statValue}>
+                {todayStats.done}
+                <ThemedText style={styles.statValueMuted}> / {todayStats.tracked || '—'}</ThemedText>
+              </ThemedText>
+              {todayStats.tracked > 0 ? (
+                <ThemedView style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${Math.round((todayStats.done / todayStats.tracked) * 100)}%`,
+                        backgroundColor: theme.accent,
+                      },
+                    ]}
+                  />
+                </ThemedView>
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  нет отметок
+                </ThemedText>
+              )}
+            </ElevatedSurface>
+          </ThemedView>
+        ) : null}
+
         {weekSearchActive ? (
           <HomeworkWeekSearchSection
             now={now}
@@ -144,19 +209,29 @@ export default function HomeworkListScreen() {
             </ThemedText>
             {subjectGroups.map((subjectGroup) => (
               <ElevatedSurface key={subjectGroup.key} hairline={hairline} style={styles.subjectCard}>
-                <ThemedView style={styles.subjectHeader}>
-                  <ThemedText type="smallBold" style={styles.subjectTitle}>
-                    {subjectGroup.subject}
-                  </ThemedText>
-                  {subjectGroup.teacher ? (
-                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                      {subjectGroup.teacher}
+                <ThemedView style={styles.subjectHero}>
+                  <ThemedView style={[styles.subjectIcon, { backgroundColor: theme.accentSoft }]}>
+                    <AppIcon ios="book.closed.fill" android="menu_book" color={theme.accent} size={20} />
+                  </ThemedView>
+                  <ThemedView style={styles.subjectHeader}>
+                    <ThemedText style={styles.subjectTitle} numberOfLines={2}>
+                      {subjectGroup.subject}
                     </ThemedText>
-                  ) : null}
+                    {subjectGroup.teacher ? (
+                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                        {subjectGroup.teacher}
+                      </ThemedText>
+                    ) : null}
+                  </ThemedView>
                 </ThemedView>
-                {subjectGroup.dateBuckets.map((bucket) => (
+                {subjectGroup.dateBuckets.map((bucket, bucketIndex) => (
                   <ThemedView key={bucket.date} style={styles.dateBucket}>
-                    <ThemedText type="smallBold">{homeworkDateHeading(bucket.date, todayIso)}</ThemedText>
+                    {bucketIndex > 0 ? (
+                      <View style={[styles.bucketDivider, { backgroundColor: hairline }]} />
+                    ) : null}
+                    <ThemedText type="smallBold" style={styles.dateHeading}>
+                      {homeworkDateHeading(bucket.date, todayIso)}
+                    </ThemedText>
                     {bucket.rows.map((row) => (
                       <HomeworkRow
                         key={row.key}
@@ -178,7 +253,7 @@ export default function HomeworkListScreen() {
         {showEmptySearch ? (
           <ElevatedSurface hairline={hairline} style={styles.empty}>
             <ThemedText type="smallBold">Ничего не найдено</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
               Нет пар и сохранённых заданий по этому запросу
             </ThemedText>
           </ElevatedSurface>
@@ -190,7 +265,7 @@ export default function HomeworkListScreen() {
               <AppIcon ios="note.text" android="edit_note" color={theme.accent} size={28} />
             </ThemedView>
             <ThemedText type="smallBold">Пока нет заданий</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
               Откройте пару в расписании или вернитесь в учебный день
             </ThemedText>
           </ElevatedSurface>
@@ -233,6 +308,39 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.6,
   },
+  statsRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    backgroundColor: 'transparent',
+  },
+  statCard: {
+    flex: 1,
+    gap: Spacing.one,
+    padding: Spacing.three,
+  },
+  statValue: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
+  },
+  statValueMuted: {
+    fontSize: 20,
+    lineHeight: 32,
+    fontWeight: '600',
+    opacity: 0.45,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 999,
+    overflow: 'hidden',
+    marginTop: Spacing.half,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
   sectionTitle: {
     fontSize: 22,
     lineHeight: 28,
@@ -247,22 +355,52 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
+  subjectHero: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+    backgroundColor: 'transparent',
+  },
+  subjectIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Spacing.three,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   subjectHeader: {
-    gap: 2,
+    flex: 1,
+    gap: Spacing.half,
     backgroundColor: 'transparent',
   },
   subjectTitle: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   dateBucket: {
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
+  bucketDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginBottom: Spacing.one,
+  },
+  dateHeading: {
+    fontSize: 13,
+    letterSpacing: 0.1,
+    textTransform: 'uppercase',
+    opacity: 0.85,
+  },
   empty: {
-    padding: Spacing.four,
+    padding: Spacing.five,
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  emptyText: {
+    textAlign: 'center',
+    maxWidth: 280,
   },
   emptyIcon: {
     width: 56,
