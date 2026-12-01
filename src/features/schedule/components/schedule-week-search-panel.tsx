@@ -112,6 +112,12 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
+  sectionTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
   dayBlock: {
     gap: Spacing.two,
     backgroundColor: 'transparent',
@@ -126,20 +132,14 @@ const styles = StyleSheet.create({
     gap: 2,
     backgroundColor: 'transparent',
   },
-  list: {
-    gap: Spacing.two,
-  },
-  sectionTitle: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
   dayTitle: {
     fontSize: 18,
     lineHeight: 24,
     fontWeight: '700',
     letterSpacing: -0.2,
+  },
+  list: {
+    gap: Spacing.two,
   },
   empty: {
     padding: Spacing.four,

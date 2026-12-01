@@ -16,6 +16,8 @@ import { ScheduleWeekSearchPanel } from '@/features/schedule/components/schedule
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
 import {
+  AnimatedRevealSlot,
+  AnimatedSearchSlot,
   SubjectSearchBar,
   SubjectSearchToggle,
   useSubjectSearch,
@@ -150,20 +152,22 @@ export default function ScheduleScreen() {
           </ThemedView>
         </ThemedView>
 
-        {weekSearchActive ? null : (
+        <AnimatedRevealSlot
+          visible={!weekSearchActive && !search.open}
+          maxHeight={72}
+          style={styles.daySwitcherSlot}>
           <DaySwitcher selected={selectedDay} today={todayWeekday} onSelect={onSelectDay} />
-        )}
+        </AnimatedRevealSlot>
 
-        {search.open ? (
-          <ThemedView style={styles.searchWrap}>
-            <SubjectSearchBar
-              query={search.query}
-              onChangeQuery={search.setQuery}
-              onClose={search.closeSearch}
-              hairline={hairline}
-            />
-          </ThemedView>
-        ) : null}
+        <AnimatedSearchSlot open={search.open} style={styles.searchWrap}>
+          <SubjectSearchBar
+            query={search.query}
+            onChangeQuery={search.setQuery}
+            onClose={search.closeSearch}
+            hairline={hairline}
+            open={search.open}
+          />
+        </AnimatedSearchSlot>
       </ThemedView>
 
       {weekSearchActive ? (
@@ -186,6 +190,7 @@ export default function ScheduleScreen() {
           pagingEnabled
           bounces={false}
           decelerationRate="fast"
+          overScrollMode="never"
           showsHorizontalScrollIndicator={false}
           keyExtractor={(day) => String(day)}
           initialScrollIndex={initialIndex >= 0 ? initialIndex : 0}
@@ -273,6 +278,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.half + 4,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  daySwitcherSlot: {
+    overflow: 'hidden',
   },
   searchWrap: {
     paddingHorizontal: Spacing.four,

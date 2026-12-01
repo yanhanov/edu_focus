@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type ElementRef } from 'react';
+import { useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { AppIcon } from '@/shared/ui/app-icon';
 import { ThemedView } from '@/shared/ui/themed-view';
@@ -55,6 +62,8 @@ type SubjectSearchBarProps = {
   onClose: () => void;
   style?: StyleProp<ViewStyle>;
   hairline?: string;
+  /** When false, the field stays in the layout but does not take focus or show the keyboard. */
+  open?: boolean;
 };
 
 export function SubjectSearchBar({
@@ -63,6 +72,7 @@ export function SubjectSearchBar({
   onClose,
   style,
   hairline: hairlineProp,
+  open = true,
 }: SubjectSearchBarProps) {
   const theme = useTheme();
   const scheme = useColorScheme();
@@ -70,9 +80,13 @@ export function SubjectSearchBar({
   const inputRef = useRef<ElementRef<typeof TextInput>>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => inputRef.current?.focus(), 80);
+    if (!open) {
+      inputRef.current?.blur();
+      return;
+    }
+    const timer = setTimeout(() => inputRef.current?.focus(), 220);
     return () => clearTimeout(timer);
-  }, []);
+  }, [open]);
 
   return (
     <ThemedView type="backgroundElement" style={[styles.bar, { borderColor: hairline }, style]}>
@@ -88,6 +102,9 @@ export function SubjectSearchBar({
         autoCapitalize="none"
         returnKeyType="search"
         clearButtonMode="while-editing"
+        showSoftInputOnFocus={open}
+        editable={open}
+        importantForAutofill="no"
       />
       <Pressable
         onPress={onClose}
@@ -97,6 +114,85 @@ export function SubjectSearchBar({
         <AppIcon ios="xmark" android="close" color={theme.textSecondary} size={18} />
       </Pressable>
     </ThemedView>
+  );
+}
+
+const SEARCH_BAR_HEIGHT = 52;
+const SEARCH_REVEAL_SPRING = { damping: 24, stiffness: 280, mass: 0.85 };
+
+type AnimatedRevealSlotProps = {
+  visible: boolean;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  maxHeight?: number;
+};
+
+export function AnimatedRevealSlot({
+  visible,
+  children,
+  style,
+  maxHeight = 56,
+}: AnimatedRevealSlotProps) {
+  const height = useSharedValue(0);
+  const opacity = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      height.value = withSpring(maxHeight, SEARCH_REVEAL_SPRING);
+      opacity.value = withTiming(1, { duration: 200, easing: Easing.out(Easing.cubic) });
+    } else {
+      height.value = withTiming(0, { duration: 180, easing: Easing.in(Easing.cubic) });
+      opacity.value = withTiming(0, { duration: 140 });
+    }
+  }, [visible, maxHeight, height, opacity]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: height.value,
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[styles.searchSlot, animatedStyle, style]}
+      pointerEvents={visible ? 'auto' : 'none'}>
+      {children}
+    </Animated.View>
+  );
+}
+
+type AnimatedSearchSlotProps = {
+  open: boolean;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function AnimatedSearchSlot({ open, children, style }: AnimatedSearchSlotProps) {
+  const height = useSharedValue(0);
+  const opacity = useSharedValue(0);
+  const translateY = useSharedValue(-6);
+
+  useEffect(() => {
+    if (open) {
+      height.value = withSpring(SEARCH_BAR_HEIGHT, SEARCH_REVEAL_SPRING);
+      opacity.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
+      translateY.value = withSpring(0, SEARCH_REVEAL_SPRING);
+    } else {
+      height.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.cubic) });
+      opacity.value = withTiming(0, { duration: 160 });
+      translateY.value = withTiming(-6, { duration: 160 });
+    }
+  }, [open, height, opacity, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: height.value,
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.searchSlot, animatedStyle, style]} pointerEvents={open ? 'auto' : 'none'}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -129,6 +225,10 @@ export function useSubjectSearch(): UseSubjectSearchState {
 }
 
 const styles = StyleSheet.create({
+  searchSlot: {
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+  },
   toggle: {
     width: 44,
     height: 44,

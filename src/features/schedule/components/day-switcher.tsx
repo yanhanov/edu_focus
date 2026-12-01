@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ElementRef } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
@@ -15,101 +16,119 @@ type DaySwitcherProps = {
   onSelect: (day: Exclude<Weekday, 7>) => void;
 };
 
-const CHIP_SLOT = 52 + Spacing.three * 2 + Spacing.two;
+const SEGMENT_SPRING = { damping: 22, stiffness: 320, mass: 0.8 };
+const TRACK_INSET = 4;
 
 export function DaySwitcher({ selected, today, onSelect }: DaySwitcherProps) {
   const theme = useTheme();
   const scheme = useColorScheme();
   const hairline = surfaceHairline(scheme);
   const selectedLabelColor = onAccentColor(scheme);
-  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+  const [trackReady, setTrackReady] = useState(false);
+  const selectedIndex = STUDY_WEEKDAYS.indexOf(selected);
+  const segmentProgress = useSharedValue(Math.max(0, selectedIndex));
+  const segmentWidth = useSharedValue(0);
 
   useEffect(() => {
-    const index = STUDY_WEEKDAYS.indexOf(selected);
-    if (index < 0) {
-      return;
+    if (selectedIndex >= 0) {
+      segmentProgress.value = withSpring(selectedIndex, SEGMENT_SPRING);
     }
-    scrollRef.current?.scrollTo({
-      x: Math.max(0, index * CHIP_SLOT - Spacing.four * 2),
-      animated: true,
-    });
-  }, [selected]);
+  }, [selectedIndex, segmentProgress]);
+
+  const onTrackLayout = (event: LayoutChangeEvent) => {
+    const width = event.nativeEvent.layout.width;
+    const segment = (width - TRACK_INSET * 2) / STUDY_WEEKDAYS.length;
+    segmentWidth.value = Math.max(segment, 0);
+    setTrackReady(segment > 0);
+  };
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: segmentProgress.value * segmentWidth.value }],
+    width: segmentWidth.value,
+    opacity: segmentWidth.value > 0 ? 1 : 0,
+  }));
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}>
-      {STUDY_WEEKDAYS.map((day) => {
-        const isSelected = day === selected;
-        const isToday = day === today;
-        return (
-          <Pressable
-            key={day}
-            onPress={() => onSelect(day)}
-            style={({ pressed }) => pressed && styles.pressed}>
-            <ThemedView
-              style={[
-                styles.chip,
-                { borderColor: hairline, backgroundColor: theme.backgroundElement },
-                isSelected && { backgroundColor: theme.accent, borderColor: theme.accent },
-                isToday && !isSelected && { borderColor: theme.accent },
-              ]}>
-              <ThemedText
-                type="smallBold"
-                style={{
-                  color: isSelected ? selectedLabelColor : undefined,
-                  fontSize: 15,
-                  letterSpacing: -0.2,
-                }}>
-                {WEEKDAY_SHORT[day]}
-              </ThemedText>
-              {isToday ? (
-                <ThemedView
-                  style={[
-                    styles.todayDot,
-                    {
-                      backgroundColor: isSelected ? selectedLabelColor : theme.accent,
-                    },
-                  ]}
-                />
-              ) : (
-                <ThemedView style={styles.todayDotPlaceholder} />
-              )}
-            </ThemedView>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <ThemedView style={styles.outer}>
+      <ThemedView
+        onLayout={onTrackLayout}
+        style={[styles.track, { backgroundColor: theme.backgroundElement, borderColor: hairline }]}>
+        {trackReady ? (
+          <Animated.View
+            style={[
+              styles.indicator,
+              { backgroundColor: theme.accent },
+              indicatorStyle,
+            ]}
+          />
+        ) : null}
+        <View style={styles.segments}>
+          {STUDY_WEEKDAYS.map((day) => {
+            const isSelected = day === selected;
+            const isToday = day === today;
+            const labelColor = isSelected
+              ? selectedLabelColor
+              : isToday
+                ? theme.accent
+                : theme.textSecondary;
+            return (
+              <Pressable
+                key={day}
+                onPress={() => onSelect(day)}
+                accessibilityRole="tab"
+                accessibilityState={isSelected ? { selected: true } : {}}
+                accessibilityLabel={
+                  isToday ? `${WEEKDAY_SHORT[day]}, сегодня` : WEEKDAY_SHORT[day]
+                }
+                style={({ pressed }) => [styles.segment, pressed && styles.pressed]}>
+                <ThemedText
+                  type="smallBold"
+                  style={{
+                    fontSize: 13,
+                    letterSpacing: -0.2,
+                    color: labelColor,
+                  }}>
+                  {WEEKDAY_SHORT[day]}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ThemedView>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: Spacing.two,
+  outer: {
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.half,
   },
-  chip: {
-    minWidth: 52,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.four,
+  track: {
+    borderRadius: Spacing.three + 4,
     borderWidth: StyleSheet.hairlineWidth,
+    padding: TRACK_INSET,
+    overflow: 'hidden',
+  },
+  indicator: {
+    position: 'absolute',
+    top: TRACK_INSET,
+    bottom: TRACK_INSET,
+    left: TRACK_INSET,
+    borderRadius: Spacing.three,
+  },
+  segments: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  segment: {
+    flex: 1,
     alignItems: 'center',
-    gap: Spacing.half + 2,
-  },
-  todayDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
-  todayDotPlaceholder: {
-    width: 5,
-    height: 5,
+    justifyContent: 'center',
+    paddingVertical: Spacing.two + 2,
+    minHeight: 40,
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.75,
   },
 });

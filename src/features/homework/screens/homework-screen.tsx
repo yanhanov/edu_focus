@@ -3,9 +3,11 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/shared/ui/app-icon';
+import { ElevatedSurface, surfaceHairline } from '@/shared/ui/elevated-surface';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
 import {
+  AnimatedSearchSlot,
   SubjectSearchBar,
   SubjectSearchToggle,
   useSubjectSearch,
@@ -14,6 +16,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { useHomeworkMap } from '@/features/homework/hooks/use-homework';
 import { HomeworkRow } from '@/features/homework/components/homework-row';
 import { HomeworkWeekSearchSection } from '@/features/homework/components/homework-week-search-section';
+import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useNow } from '@/shared/hooks/use-now';
 import { useProfile } from '@/features/profile/hooks/use-profile';
 import { useTheme } from '@/shared/hooks/use-theme';
@@ -32,6 +35,8 @@ import {
 
 export default function HomeworkListScreen() {
   const theme = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
   const insets = useSafeAreaInsets();
   const now = useNow();
   const { group, profile } = useProfile();
@@ -90,32 +95,37 @@ export default function HomeworkListScreen() {
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + Spacing.three,
-            paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
+            paddingTop: insets.top + Spacing.four,
+            paddingBottom: insets.bottom + BottomTabInset + Spacing.four,
           },
         ]}>
         <ThemedView style={styles.header}>
-          <ThemedView style={styles.headerTop}>
-            <ThemedView style={styles.headerCopy}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {formatDate(now)}
-              </ThemedText>
-              <ThemedText type="subtitle">ДЗ</ThemedText>
-            </ThemedView>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.headerEyebrow}>
+            ДОМАШКА
+          </ThemedText>
+          <ThemedView style={styles.titleRow}>
+            <ThemedText style={styles.screenTitle}>Задания</ThemedText>
             <SubjectSearchToggle
               active={search.active}
+              hairline={hairline}
               onPress={() => (search.open ? search.closeSearch() : search.openSearch())}
             />
           </ThemedView>
+          <ThemedText type="small" themeColor="textSecondary">
+            {formatDate(now)} · {group.id}
+            {profile.subgroup ? ` · п/г ${profile.subgroup}` : ''}
+          </ThemedText>
         </ThemedView>
 
-        {search.open ? (
+        <AnimatedSearchSlot open={search.open}>
           <SubjectSearchBar
             query={search.query}
             onChangeQuery={search.setQuery}
             onClose={search.closeSearch}
+            hairline={hairline}
+            open={search.open}
           />
-        ) : null}
+        </AnimatedSearchSlot>
 
         {weekSearchActive ? (
           <HomeworkWeekSearchSection
@@ -129,15 +139,11 @@ export default function HomeworkListScreen() {
 
         {subjectGroups.length > 0 ? (
           <ThemedView style={styles.block}>
-            {weekSearchActive ? (
-              <ThemedText type="smallBold">Сохранённые задания</ThemedText>
-            ) : (
-              <ThemedText type="small" themeColor="textSecondary">
-                По предметам
-              </ThemedText>
-            )}
+            <ThemedText style={styles.sectionTitle}>
+              {weekSearchActive ? 'Сохранённые задания' : 'По предметам'}
+            </ThemedText>
             {subjectGroups.map((subjectGroup) => (
-              <ThemedView key={subjectGroup.key} type="backgroundElement" style={styles.subjectCard}>
+              <ElevatedSurface key={subjectGroup.key} hairline={hairline} style={styles.subjectCard}>
                 <ThemedView style={styles.subjectHeader}>
                   <ThemedText type="smallBold" style={styles.subjectTitle}>
                     {subjectGroup.subject}
@@ -164,22 +170,22 @@ export default function HomeworkListScreen() {
                     ))}
                   </ThemedView>
                 ))}
-              </ThemedView>
+              </ElevatedSurface>
             ))}
           </ThemedView>
         ) : null}
 
         {showEmptySearch ? (
-          <ThemedView type="backgroundElement" style={styles.empty}>
+          <ElevatedSurface hairline={hairline} style={styles.empty}>
             <ThemedText type="smallBold">Ничего не найдено</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               Нет пар и сохранённых заданий по этому запросу
             </ThemedText>
-          </ThemedView>
+          </ElevatedSurface>
         ) : null}
 
         {!showEmptySearch && !weekSearchActive && subjectGroups.length === 0 ? (
-          <ThemedView type="backgroundElement" style={styles.empty}>
+          <ElevatedSurface hairline={hairline} style={styles.empty}>
             <ThemedView style={[styles.emptyIcon, { backgroundColor: theme.accentSoft }]}>
               <AppIcon ios="note.text" android="edit_note" color={theme.accent} size={28} />
             </ThemedView>
@@ -187,7 +193,7 @@ export default function HomeworkListScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               Откройте пару в расписании или вернитесь в учебный день
             </ThemedText>
-          </ThemedView>
+          </ElevatedSurface>
         ) : null}
       </ScrollView>
     </ThemedView>
@@ -206,19 +212,32 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   header: {
-    gap: Spacing.one,
+    gap: Spacing.one + 2,
   },
-  headerTop: {
+  headerEyebrow: {
+    letterSpacing: 0.2,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  titleRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
     backgroundColor: 'transparent',
   },
-  headerCopy: {
+  screenTitle: {
     flex: 1,
-    gap: Spacing.one,
-    backgroundColor: 'transparent',
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    letterSpacing: -0.3,
   },
   block: {
     gap: Spacing.three,
@@ -226,7 +245,6 @@ const styles = StyleSheet.create({
   },
   subjectCard: {
     padding: Spacing.three,
-    borderRadius: Spacing.three,
     gap: Spacing.three,
   },
   subjectHeader: {
@@ -243,7 +261,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     padding: Spacing.four,
-    borderRadius: Spacing.three,
     alignItems: 'center',
     gap: Spacing.two,
   },
