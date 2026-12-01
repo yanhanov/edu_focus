@@ -1,5 +1,4 @@
 export type NowWidgetProps = {
-  weekLabel: string;
   todayLabel: string;
   badge: string;
   title: string;
@@ -18,7 +17,6 @@ export type HomeworkWidgetItem = {
 
 export type HomeworkWidgetProps = {
   todayLabel: string;
-  weekLabel: string;
   pendingCount: number;
   doneCount: number;
   lessonCount: number;

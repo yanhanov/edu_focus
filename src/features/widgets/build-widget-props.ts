@@ -32,7 +32,6 @@ export function buildNowWidgetProps(
 ): NowWidgetProps {
   const state = resolveNowLessonState(schedule.today, now);
   return {
-    weekLabel: schedule.weekLabel,
     todayLabel: schedule.todayLabel,
     badge: state.badge,
     title: state.title,
@@ -46,7 +45,6 @@ export function buildNowWidgetProps(
 export function buildHomeworkWidgetProps(now = new Date(), map?: HomeworkMap): HomeworkWidgetProps {
   const profile = getCachedProfile();
   const todayIso = toIsoDate(now);
-  const schedule = buildWidgetProps(now);
   const lessons = getLessonsForDate(now, getGroup(profile.groupId).lessons, profile.subgroup);
   const subjectGroups = groupLessonsBySubject(lessons);
 
@@ -89,7 +87,6 @@ export function buildHomeworkWidgetProps(now = new Date(), map?: HomeworkMap): H
 
   return {
     todayLabel: `${WEEKDAY_SHORT[getWeekday(now)]}, ${formatDate(now)}`,
-    weekLabel: schedule.weekLabel,
     pendingCount,
     doneCount,
     lessonCount: subjectGroups.length,

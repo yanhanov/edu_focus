@@ -1,17 +1,11 @@
-import { Column, HorizontalDivider, Text } from '@expo/ui/jetpack-compose';
-import {
-  background,
-  cornerRadius,
-  fillMaxSize,
-  paddingAll,
-} from '@expo/ui/jetpack-compose/modifiers';
+import { Column, Text } from '@expo/ui/jetpack-compose';
+import { background, cornerRadius, fillMaxSize, padding, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
 
 import type { HomeworkWidgetProps } from '@/widgets/widget-props-types';
 
 const FALLBACK: HomeworkWidgetProps = {
   todayLabel: 'Сегодня',
-  weekLabel: 'Edu Focus',
   pendingCount: 0,
   doneCount: 0,
   lessonCount: 0,
@@ -21,50 +15,31 @@ const FALLBACK: HomeworkWidgetProps = {
 
 const HomeworkWidget = (props: HomeworkWidgetProps) => {
   'widget';
-  const {
-    WIDGET_ACCENT,
-    WIDGET_ACCENT_SOFT,
-    WIDGET_DIVIDER,
-    WIDGET_SURFACE,
-    WIDGET_TEXT,
-    WIDGET_TEXT_SECONDARY,
-  } = {
-    WIDGET_ACCENT: '#1B6B4A',
-    WIDGET_ACCENT_SOFT: '#D8EFE4',
-    WIDGET_DIVIDER: '#E0E1E6',
-    WIDGET_SURFACE: '#FFFFFF',
-    WIDGET_TEXT: '#1B1B1F',
-    WIDGET_TEXT_SECONDARY: '#60646C',
-  };
-  const allClear = props.pendingCount === 0 && props.lessonCount > 0;
+  const { WIDGET_TEXT, WIDGET_TEXT_SECONDARY, WIDGET_SURFACE } = JSON.parse(
+    '{"WIDGET_ACCENT":"#1B6B4A","WIDGET_ACCENT_SOFT":"#D8EFE4","WIDGET_TEXT":"#1B1B1F","WIDGET_TEXT_SECONDARY":"#60646C","WIDGET_SURFACE":"#FFFFFF","WIDGET_DIVIDER":"#E0E1E6"}',
+  );
+
+  const allDone = props.lessonCount > 0 && props.pendingCount === 0;
+  const statusLine = allDone
+    ? 'Всё сделано'
+    : props.pendingCount > 0
+      ? `${props.pendingCount} осталось`
+      : 'Нет записей';
   const items = props.items.slice(0, 3);
 
   return (
     <Column
-      modifiers={[
-        fillMaxSize(),
-        background(WIDGET_SURFACE),
-        paddingAll(12),
-        cornerRadius(20),
-      ]}>
-      <Text color={WIDGET_ACCENT} style={{ fontSize: 12, fontWeight: '700' }}>
+      modifiers={[fillMaxSize(), background(WIDGET_SURFACE), paddingAll(12), cornerRadius(20)]}>
+      <Text color={WIDGET_TEXT} style={{ fontSize: 14, fontWeight: '600' }}>
         Домашка
       </Text>
-      <Text color={WIDGET_TEXT} style={{ fontSize: 13, fontWeight: '600' }}>
-        {props.todayLabel}
+      <Text color={WIDGET_TEXT_SECONDARY} modifiers={[padding(0, 0, 8, 0)]} style={{ fontSize: 11 }}>
+        {`${props.todayLabel} · ${statusLine}`}
       </Text>
-      <Column modifiers={[background(WIDGET_ACCENT_SOFT), cornerRadius(12), paddingAll(10)]}>
-        <Text color={WIDGET_ACCENT} style={{ fontSize: 22, fontWeight: '700' }}>
-          {allClear ? '✓' : String(props.pendingCount)}
-        </Text>
-        <Text color={WIDGET_TEXT} style={{ fontSize: 12, fontWeight: '600' }}>
-          {allClear ? 'Всё готово' : 'осталось сделать'}
-        </Text>
-      </Column>
-      <HorizontalDivider thickness={1} color={WIDGET_DIVIDER} />
+
       {items.length === 0 ? (
         <Text color={WIDGET_TEXT_SECONDARY} style={{ fontSize: 12 }}>
-          Записей ДЗ на сегодня нет
+          Записей на сегодня нет
         </Text>
       ) : (
         items.map((item) => (
@@ -73,8 +48,7 @@ const HomeworkWidget = (props: HomeworkWidgetProps) => {
               color={item.status === 'done' ? WIDGET_TEXT_SECONDARY : WIDGET_TEXT}
               maxLines={1}
               style={{ fontSize: 12, fontWeight: '600' }}>
-              {item.status === 'done' ? '✓ ' : ''}
-              {item.subject}
+              {item.status === 'done' ? `✓ ${item.subject}` : item.subject}
             </Text>
             <Text color={WIDGET_TEXT_SECONDARY} maxLines={1} style={{ fontSize: 11 }}>
               {item.time}
@@ -83,6 +57,7 @@ const HomeworkWidget = (props: HomeworkWidgetProps) => {
           </Column>
         ))
       )}
+
     </Column>
   );
 };
