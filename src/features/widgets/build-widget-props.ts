@@ -1,23 +1,21 @@
 import { Appearance } from 'react-native';
 
-import { homeworkSummary } from '@/features/homework/lib/homework';
 import {
   groupHomeworkStatus,
   groupLessonsBySubject,
-  homeworkRowTimeColumn,
-  pickHomeworkEntryForLessons,
 } from '@/features/homework/lib/homework-subject';
 import { loadHomeworkMap, type HomeworkMap } from '@/features/homework/lib/homework';
 import { getCachedProfile, resolveColorScheme } from '@/features/profile/lib/profile';
 import { getGroup } from '@/features/schedule/data/groups';
+import type { Lesson } from '@/features/schedule/data/schedule-11701126';
 import {
+  addDays,
   buildWidgetProps,
-  formatDate,
   getLessonsForDate,
-  getWeekday,
   toIsoDate,
-  WEEKDAY_SHORT,
+  toWidgetLesson,
   type ScheduleWidgetProps,
+  type WidgetHomework,
 } from '@/features/schedule/lib/schedule';
 import type {
   HomeworkWidgetItem,
@@ -25,7 +23,7 @@ import type {
   NowWidgetProps,
   WidgetColorScheme,
 } from '@/widgets/widget-props-types';
-import { resolveNowLessonState } from '@/widgets/widget-lesson-state';
+import { dayIsOver, resolveNowLessonState } from '@/widgets/widget-lesson-state';
 
 export type { HomeworkWidgetItem, HomeworkWidgetProps, NowWidgetProps } from '@/widgets/widget-props-types';
 
@@ -33,18 +31,30 @@ function resolveWidgetColorScheme(): WidgetColorScheme {
   return resolveColorScheme(getCachedProfile().theme, Appearance.getColorScheme());
 }
 
+function decorateDay(date: Date, lessons: Lesson[], map: HomeworkMap) {
+  const iso = toIsoDate(date);
+  const statusById = new Map<string, WidgetHomework>();
+  for (const group of groupLessonsBySubject(lessons)) {
+    const status = groupHomeworkStatus(iso, group.lessons, map);
+    for (const lesson of group.lessons) {
+      statusById.set(lesson.id, status);
+    }
+  }
+  return lessons.map((lesson) => toWidgetLesson(lesson, statusById.get(lesson.id) ?? 'none'));
+}
+
 export function buildNowWidgetProps(
   schedule: ScheduleWidgetProps,
   now = new Date(),
 ): NowWidgetProps {
-  const state = resolveNowLessonState(schedule.today, now);
+  const state = resolveNowLessonState(schedule.today, schedule.tomorrow, now);
   return {
-    todayLabel: schedule.todayLabel,
-    kind: state.kind,
     badge: state.badge,
     title: state.title,
-    meta: state.meta,
+    start: state.start,
     place: state.place,
+    homework: state.homework,
+    kind: state.kind,
     remainingCount: state.remainingCount,
     colorScheme: schedule.colorScheme,
     updatedAt: schedule.updatedAt,
@@ -52,70 +62,44 @@ export function buildNowWidgetProps(
 }
 
 export function buildHomeworkWidgetProps(
+  schedule: ScheduleWidgetProps,
   now = new Date(),
-  map?: HomeworkMap,
-  colorScheme: WidgetColorScheme = 'light',
 ): HomeworkWidgetProps {
-  const profile = getCachedProfile();
-  const todayIso = toIsoDate(now);
-  const lessons = getLessonsForDate(now, getGroup(profile.groupId).lessons, profile.subgroup);
-  const subjectGroups = groupLessonsBySubject(lessons);
-
-  let pendingCount = 0;
-  let doneCount = 0;
-  const items: HomeworkWidgetItem[] = [];
-
-  for (const group of subjectGroups) {
-    const status = groupHomeworkStatus(todayIso, group.lessons, map ?? {});
-    if (status === 'todo') {
-      pendingCount += 1;
-    } else if (status === 'done') {
-      doneCount += 1;
-    }
-    if (status === 'none') {
-      continue;
-    }
-    const entry = pickHomeworkEntryForLessons(todayIso, group.lessons, map ?? {});
-    const summary = homeworkSummary(entry);
-    const { start, end } = homeworkRowTimeColumn(group.lessons);
-    const preview =
-      summary.text.trim() ||
-      (summary.photoCount > 0 ? `Фото: ${summary.photoCount}` : '') ||
-      (summary.linkCount > 0 ? `Ссылок: ${summary.linkCount}` : 'Запись без текста');
-
-    items.push({
-      subject: group.primaryLesson.subject,
-      time: `${start}–${end}`,
-      status: status === 'done' ? 'done' : 'todo',
-      preview: preview.slice(0, 72),
-    });
-  }
-
-  items.sort((a, b) => {
-    if (a.status !== b.status) {
-      return a.status === 'todo' ? -1 : 1;
-    }
-    return a.time.localeCompare(b.time);
-  });
+  const showTomorrow = dayIsOver(schedule.today, now) && schedule.tomorrow.length > 0;
+  const lessons = showTomorrow ? schedule.tomorrow : schedule.today;
+  const items: HomeworkWidgetItem[] = lessons
+    .filter((lesson) => lesson.homework === 'todo')
+    .map((lesson) => ({
+      subject: lesson.title,
+      time: lesson.start,
+      status: 'todo' as const,
+    }));
 
   return {
-    todayLabel: `${WEEKDAY_SHORT[getWeekday(now)]}, ${formatDate(now)}`,
-    pendingCount,
-    doneCount,
-    lessonCount: subjectGroups.length,
+    dayLabel: showTomorrow ? 'Завтра' : 'Сегодня',
+    pendingCount: items.length,
     items: items.slice(0, 6),
-    colorScheme,
-    updatedAt: now.getTime(),
+    colorScheme: schedule.colorScheme,
+    updatedAt: schedule.updatedAt,
   };
 }
 
 export async function buildAllWidgetSnapshots(now = new Date()) {
   const map = await loadHomeworkMap();
   const colorScheme = resolveWidgetColorScheme();
-  const schedule: ScheduleWidgetProps = { ...buildWidgetProps(now), colorScheme };
+  const profile = getCachedProfile();
+  const group = getGroup(profile.groupId);
+  const tomorrow = addDays(now, 1);
+  const base = buildWidgetProps(now);
+  const schedule: ScheduleWidgetProps = {
+    ...base,
+    today: decorateDay(now, getLessonsForDate(now, group.lessons, profile.subgroup), map),
+    tomorrow: decorateDay(tomorrow, getLessonsForDate(tomorrow, group.lessons, profile.subgroup), map),
+    colorScheme,
+  };
   return {
     schedule,
     now: buildNowWidgetProps(schedule, now),
-    homework: buildHomeworkWidgetProps(now, map, colorScheme),
+    homework: buildHomeworkWidgetProps(schedule, now),
   };
 }

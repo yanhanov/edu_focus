@@ -1,101 +1,81 @@
-import type { WidgetLesson } from '@/features/schedule/lib/schedule';
+import type { WidgetHomework, WidgetLesson } from '@/features/schedule/lib/schedule';
 
-export type NowLessonKind = 'now' | 'upcoming' | 'break' | 'done' | 'empty';
+export type NowLessonKind = 'now' | 'upcoming' | 'break' | 'tomorrow' | 'empty';
 
 export type NowLessonState = {
   kind: NowLessonKind;
   badge: string;
   title: string;
+  start: string;
   meta: string;
   place: string;
+  homework: WidgetHomework;
   highlight: boolean;
   remainingCount: number;
 };
-
-export type LessonPhase = 'past' | 'now' | 'upcoming';
 
 function toMinutes(time: string): number {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
 }
 
-function joinMeta(range: string, place: string): string {
-  return [range, place].filter(Boolean).join(' · ');
+function fromLesson(
+  lesson: WidgetLesson,
+  kind: NowLessonKind,
+  badge: string,
+  remainingCount: number,
+): NowLessonState {
+  return {
+    kind,
+    badge,
+    title: lesson.title,
+    start: lesson.start,
+    meta: [lesson.place].filter(Boolean).join(''),
+    place: lesson.place,
+    homework: lesson.homework,
+    highlight: kind === 'now',
+    remainingCount,
+  };
 }
 
-export function pairsLabel(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) {
-    return 'пара';
+export function dayIsOver(lessons: WidgetLesson[], at = new Date()): boolean {
+  if (lessons.length === 0) {
+    return true;
   }
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) {
-    return 'пары';
-  }
-  return 'пар';
-}
-
-export function lessonPhase(start: string, end: string, at = new Date()): LessonPhase {
   const nowMinutes = at.getHours() * 60 + at.getMinutes();
-  const startMinutes = toMinutes(start);
-  const endMinutes = toMinutes(end);
-  if (endMinutes <= nowMinutes) {
-    return 'past';
-  }
-  if (startMinutes <= nowMinutes) {
-    return 'now';
-  }
-  return 'upcoming';
+  return lessons.every((lesson) => toMinutes(lesson.end) <= nowMinutes);
 }
 
-export function resolveNowLessonState(today: WidgetLesson[], at = new Date()): NowLessonState {
+export function resolveNowLessonState(
+  today: WidgetLesson[],
+  tomorrow: WidgetLesson[] = [],
+  at = new Date(),
+): NowLessonState {
   const nowMinutes = at.getHours() * 60 + at.getMinutes();
   const current = today.find(
     (lesson) => toMinutes(lesson.start) <= nowMinutes && nowMinutes < toMinutes(lesson.end),
   );
   const next = today.find((lesson) => toMinutes(lesson.start) > nowMinutes);
-  const remainingCount = today.filter((lesson) => toMinutes(lesson.end) > nowMinutes).length;
+  const remainingToday = today.filter((lesson) => toMinutes(lesson.end) > nowMinutes).length;
 
   if (current) {
-    return {
-      kind: 'now',
-      badge: 'Идёт пара',
-      title: current.title,
-      meta: joinMeta(`${current.start}–${current.end}`, current.place),
-      place: current.place,
-      highlight: true,
-      remainingCount,
-    };
+    return fromLesson(current, 'now', 'Сейчас', remainingToday);
   }
   if (next) {
     const beforeFirst = today.length > 0 && nowMinutes < toMinutes(today[0]!.start);
-    return {
-      kind: beforeFirst ? 'upcoming' : 'break',
-      badge: beforeFirst ? 'Скоро' : 'Перемена',
-      title: next.title,
-      meta: joinMeta(`${next.start}–${next.end}`, next.place),
-      place: next.place,
-      highlight: false,
-      remainingCount,
-    };
+    return fromLesson(next, beforeFirst ? 'upcoming' : 'break', beforeFirst ? 'Скоро' : 'Дальше', remainingToday);
   }
-  if (today.length === 0) {
-    return {
-      kind: 'empty',
-      badge: 'Свободно',
-      title: 'Пар нет',
-      meta: '',
-      place: '',
-      highlight: false,
-      remainingCount: 0,
-    };
+  if (tomorrow[0]) {
+    return fromLesson(tomorrow[0], 'tomorrow', 'Завтра', tomorrow.length);
   }
   return {
-    kind: 'done',
-    badge: 'День завершён',
-    title: 'Свободно',
-    meta: 'Пары закончились',
+    kind: 'empty',
+    badge: today.length === 0 ? 'Сегодня' : 'Завтра',
+    title: 'Пар нет',
+    start: '',
+    meta: '',
     place: '',
+    homework: 'none',
     highlight: false,
     remainingCount: 0,
   };

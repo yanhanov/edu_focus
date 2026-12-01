@@ -14,6 +14,8 @@ export async function ensureNotificationPermissions(): Promise<boolean> {
 
 export async function syncHomeworkReminders(_profile?: Profile) {}
 
+export async function syncLessonReminders(_profile?: Profile) {}
+
 export async function syncLessonLiveNotifications(_profile?: Profile) {}
 
 export async function refreshLessonLiveNotification(_profile?: Profile, _now?: Date) {}

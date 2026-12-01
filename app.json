@@ -9,6 +9,9 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "by.edufocus.app",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
       "icon": "./assets/images/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#D8EFE4",
@@ -64,7 +67,7 @@
             {
               "name": "ScheduleWidget",
               "displayName": "Расписание",
-              "description": "Текущая пара, сегодня и завтра",
+              "description": "Пары на сегодня, после пар — завтра. С меткой ДЗ",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -85,7 +88,7 @@
             {
               "name": "NowWidget",
               "displayName": "Сейчас",
-              "description": "Текущая или ближайшая пара",
+              "description": "Сейчас идёт или следующая пара, с меткой ДЗ",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -105,7 +108,7 @@
             {
               "name": "HomeworkWidget",
               "displayName": "Домашка",
-              "description": "Сколько ДЗ осталось на сегодня",
+              "description": "Несделанное ДЗ на сегодня, после пар — на завтра",
               "ios": {
                 "supportedFamilies": ["systemSmall", "systemMedium"],
                 "initialLayout": "./src/widgets/HomeworkWidget.tsx"

@@ -1,14 +1,20 @@
-import { Column, Text } from '@expo/ui/jetpack-compose';
-import { background, fillMaxSize, fillMaxWidth, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
+import { Column, Row, Text } from '@expo/ui/jetpack-compose';
+import {
+  background,
+  cornerRadius,
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  paddingAll,
+  width,
+} from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { HomeworkWidgetProps } from '@/widgets/widget-props-types';
 
 const FALLBACK: HomeworkWidgetProps = {
-  todayLabel: 'Сегодня',
+  dayLabel: 'Сегодня',
   pendingCount: 0,
-  doneCount: 0,
-  lessonCount: 0,
   items: [],
   colorScheme: 'light',
   updatedAt: 0,
@@ -17,49 +23,66 @@ const FALLBACK: HomeworkWidgetProps = {
 const HomeworkWidget = (props: HomeworkWidgetProps, environment: WidgetEnvironment) => {
   'widget';
   const themes = JSON.parse(
-    '{"light":{"accent":"#1B6B4A","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF"},"dark":{"accent":"#7DDBB3","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000"}}',
+    '{"light":{"accent":"#1B6B4A","accentSoft":"#D8EFE4","text":"#000000","textSecondary":"#60646C","surface":"#FFFFFF","rail":"#E0E1E6"},"dark":{"accent":"#7DDBB3","accentSoft":"#1A3329","text":"#FFFFFF","textSecondary":"#B0B4BA","surface":"#000000","rail":"#2E3135"}}',
   );
   const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
   const colors = themes[scheme];
   const items = props.items.slice(0, 4);
 
+  const chip = (label: string) => (
+    <Text
+      color={colors.accent}
+      modifiers={[background(colors.accentSoft), cornerRadius(8), padding(6, 2, 6, 2)]}
+      style={{ fontSize: 10, fontWeight: '700' }}>
+      {label}
+    </Text>
+  );
+
   return (
     <Column
       verticalArrangement={{ spacedBy: 8 }}
       modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
-      <Column verticalArrangement={{ spacedBy: 2 }}>
-        <Text color={colors.text} style={{ fontSize: 14, fontWeight: '600' }}>
-          Домашка
+      <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+        <Text color={colors.accent} style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8 }}>
+          ДЗ
         </Text>
-        <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 11 }}>
-          {props.todayLabel}
+        <Text
+          color={colors.textSecondary}
+          modifiers={[padding(8, 0, 0, 0)]}
+          style={{ fontSize: 11, fontWeight: '500' }}>
+          {props.dayLabel}
         </Text>
-      </Column>
+        {props.pendingCount > 0 ? (
+          <Row modifiers={[fillMaxWidth()]} horizontalArrangement="end">
+            {chip(String(props.pendingCount))}
+          </Row>
+        ) : null}
+      </Row>
 
       {items.length === 0 ? (
-        <Text color={colors.textSecondary} style={{ fontSize: 13 }}>
-          Записей на сегодня нет
+        <Text color={colors.text} style={{ fontSize: 15, fontWeight: '600' }}>
+          ДЗ нет
         </Text>
       ) : (
         items.map((item) => (
-          <Column key={`${item.subject}:${item.time}`} verticalArrangement={{ spacedBy: 2 }}>
-            <Text
-              color={item.status === 'done' ? colors.textSecondary : colors.text}
-              maxLines={1}
-              overflow="ellipsis"
-              modifiers={[fillMaxWidth()]}
-              style={{ fontSize: 13, fontWeight: '600' }}>
-              {item.subject}
-            </Text>
+          <Row key={`${item.subject}:${item.time}`} verticalAlignment="center" modifiers={[fillMaxWidth()]}>
             <Text
               color={colors.textSecondary}
               maxLines={1}
-              overflow="ellipsis"
-              modifiers={[fillMaxWidth()]}
-              style={{ fontSize: 11 }}>
-              {item.preview || item.time}
+              modifiers={[width(44)]}
+              style={{ fontSize: 12, fontWeight: '600', fontFamily: 'monospace' }}>
+              {item.time}
             </Text>
-          </Column>
+            <Text
+              color={colors.text}
+              maxLines={1}
+              overflow="ellipsis"
+              modifiers={[fillMaxWidth(), padding(8, 0, 8, 0)]}
+              style={{ fontSize: 13, fontWeight: '500' }}>
+              {item.subject}
+            </Text>
+            {chip('ДЗ')}
+          </Row>
         ))
       )}
     </Column>

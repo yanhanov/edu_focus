@@ -128,7 +128,7 @@ export default function ProfileScreen() {
         <ElevatedSurface hairline={hairline} style={styles.sectionCard}>
           <ProfileSection
             title="Уведомления"
-            subtitle="ДЗ — вечером перед следующей парой по предмету. Пары — кабинет в шторке"
+            subtitle="ДЗ — вечером перед парой. Первая пара — за 10 минут, дальше — на перемене"
           >
             <NotificationPicker
               hideTitle

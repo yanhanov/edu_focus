@@ -60,17 +60,22 @@ export type NowStatus =
   | { kind: 'done' }
   | { kind: 'empty' };
 
+export type WidgetHomework = 'none' | 'todo' | 'done';
+
 export type WidgetLesson = {
   start: string;
   end: string;
   title: string;
   place: string;
+  homework: WidgetHomework;
 };
 
 export type ScheduleWidgetProps = {
   weekLabel: string;
   todayLabel: string;
   tomorrowLabel: string;
+  todayWeekday: string;
+  tomorrowWeekday: string;
   today: WidgetLesson[];
   tomorrow: WidgetLesson[];
   colorScheme: 'light' | 'dark';
@@ -296,12 +301,13 @@ export function formatLessonTitle(lesson: Lesson): string {
   return `${lesson.subject} · ${type}`;
 }
 
-export function toWidgetLesson(lesson: Lesson): WidgetLesson {
+export function toWidgetLesson(lesson: Lesson, homework: WidgetHomework = 'none'): WidgetLesson {
   return {
     start: lesson.start,
     end: lesson.end,
-    title: formatLessonTitle(lesson),
+    title: lesson.subject,
     place: formatPlace(lesson),
+    homework,
   };
 }
 
@@ -317,8 +323,10 @@ export function buildWidgetProps(now = new Date()): ScheduleWidgetProps {
     weekLabel: `${group.id}${subgroupLabel} · ${weekParityLabel(getWeekParity(now))}`,
     todayLabel: `${WEEKDAY_SHORT[getWeekday(now)]}, ${formatDate(now)}`,
     tomorrowLabel: `Завтра · ${WEEKDAY_SHORT[getWeekday(tomorrow)]}`,
-    today: todayLessons.map(toWidgetLesson),
-    tomorrow: tomorrowLessons.map(toWidgetLesson),
+    todayWeekday: WEEKDAY_SHORT[getWeekday(now)],
+    tomorrowWeekday: WEEKDAY_SHORT[getWeekday(tomorrow)],
+    today: todayLessons.map((lesson) => toWidgetLesson(lesson)),
+    tomorrow: tomorrowLessons.map((lesson) => toWidgetLesson(lesson)),
     colorScheme: 'light',
     updatedAt: now.getTime(),
   };

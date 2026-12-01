@@ -6,6 +6,7 @@ export {
   formatReminderTime,
   reminderTimeOptions,
   syncHomeworkReminders,
+  syncLessonReminders,
   syncLessonLiveNotifications,
   refreshLessonLiveNotification,
   syncNotifications,

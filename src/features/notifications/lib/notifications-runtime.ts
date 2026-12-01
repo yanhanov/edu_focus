@@ -46,20 +46,6 @@ export async function syncHomeworkRemindersRuntime(profile?: Profile) {
   }
 }
 
-export async function refreshLessonLiveNotificationRuntime(profile?: Profile, now?: Date) {
-  if (Platform.OS === 'web') {
-    return;
-  }
-  try {
-    const notifications = await loadNotificationsModule();
-    if (typeof notifications.refreshLessonLiveNotification === 'function') {
-      await notifications.refreshLessonLiveNotification(profile, now);
-    }
-  } catch (error) {
-    console.warn('[notifications] refresh skipped:', error);
-  }
-}
-
 export async function syncNotificationsRuntime(profile?: Profile) {
   if (Platform.OS === 'web') {
     return;

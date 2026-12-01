@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { useProfileOptional } from '@/features/profile/hooks/use-profile';
 import { subscribeHomework } from '@/features/homework/lib/homework';
@@ -18,7 +19,15 @@ export function useHomeworkReminders() {
     const unsubscribe = subscribeHomework(() => {
       void syncHomeworkRemindersRuntime(getCachedProfile());
     });
-    return unsubscribe;
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void syncNotificationsRuntime(getCachedProfile());
+      }
+    });
+    return () => {
+      unsubscribe();
+      appState.remove();
+    };
   }, []);
 
   useEffect(() => {

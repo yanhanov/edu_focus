@@ -36,7 +36,7 @@ const STEP_META: Record<Step, { title: string; subtitle: string }> = {
   },
   notifications: {
     title: "Напоминания",
-    subtitle: "ДЗ — вечером перед следующей парой по предмету. Во время пар в шторке остаётся кабинет",
+    subtitle: "ДЗ — вечером перед парой. Первая пара — за 10 минут, дальше — на перемене",
   },
 };
 
@@ -210,7 +210,7 @@ function IntroStep() {
         ios="bell"
         android="notifications"
         title="Напоминания"
-        detail="Только если задание записано и не отмечено"
+        detail="Пары и ДЗ приходят, даже если приложение закрыто"
       />
     </ThemedView>
   );

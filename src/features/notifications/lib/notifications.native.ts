@@ -4,10 +4,16 @@ import {
   AndroidNotificationVisibility,
 } from 'expo-notifications/build/NotificationChannelManager.types';
 import {
+  getExactAlarmPermissionsAsync,
   getPermissionsAsync,
+  requestExactAlarmPermissionsAsync,
   requestPermissionsAsync,
 } from 'expo-notifications/build/NotificationPermissions';
-import { SchedulableTriggerInputTypes } from 'expo-notifications/build/Notifications.types';
+import { IosAuthorizationStatus } from 'expo-notifications/build/NotificationPermissions.types';
+import {
+  SchedulableTriggerInputTypes,
+  type DateTriggerInput,
+} from 'expo-notifications/build/Notifications.types';
 import { setNotificationHandler } from 'expo-notifications/build/NotificationsHandler';
 import { cancelScheduledNotificationAsync } from 'expo-notifications/build/cancelScheduledNotificationAsync';
 import { dismissNotificationAsync } from 'expo-notifications/build/dismissNotificationAsync';
@@ -27,6 +33,10 @@ import {
   loadHomeworkMap,
 } from '@/features/homework/lib/homework';
 import {
+  LESSON_REMINDER_PREFIX,
+  buildLessonReminders,
+} from '@/features/notifications/lib/lesson-reminders';
+import {
   formatReminderTime,
   REMINDER_TIME_PRESETS,
   reminderTimeOptions,
@@ -34,52 +44,78 @@ import {
 import { getCachedProfile, type NotificationSettings, type Profile } from '@/features/profile/lib/profile';
 import {
   addDays,
-  formatPlace,
   getLessonById,
   getLessonsForDate,
-  getNowStatus,
   startOfDay,
   toIsoDate,
   type Lesson,
-  type NowStatus,
 } from '@/features/schedule/lib/schedule';
 
 export { REMINDER_TIME_PRESETS, formatReminderTime, reminderTimeOptions };
 
 const HOMEWORK_REMINDER_PREFIX = 'homework-reminder:';
-const LESSON_LIVE_PREFIX = 'lesson-live:';
-const LESSON_LIVE_ACTIVE_ID = 'lesson-live:active';
+const LEGACY_LESSON_LIVE_PREFIX = 'lesson-live:';
 const ANDROID_HOMEWORK_CHANNEL = 'homework';
 const ANDROID_LESSON_CHANNEL = 'lessons';
 const ACCENT = '#1B6B4A';
 
-type NotificationData = {
-  kind?: string;
-  silent?: string;
-};
-
 export function configureNotifications() {
   setNotificationHandler({
-    handleNotification: async (notification) => {
-      const data = notification.request.content.data as NotificationData | undefined;
-      const silent = data?.silent === '1';
-      return {
-        shouldPlaySound: !silent,
-        shouldSetBadge: false,
-        shouldShowBanner: !silent,
-        shouldShowList: true,
-      };
-    },
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
   });
 }
 
+function isPermissionGranted(
+  status: Awaited<ReturnType<typeof getPermissionsAsync>>,
+): boolean {
+  const iosStatus = status.ios?.status;
+  return (
+    status.granted ||
+    iosStatus === IosAuthorizationStatus.AUTHORIZED ||
+    iosStatus === IosAuthorizationStatus.PROVISIONAL ||
+    iosStatus === IosAuthorizationStatus.EPHEMERAL
+  );
+}
+
 export async function ensureNotificationPermissions(): Promise<boolean> {
+  await ensureAndroidChannels();
   const current = await getPermissionsAsync();
-  if (current.granted) {
-    return true;
+  const status = isPermissionGranted(current)
+    ? current
+    : await requestPermissionsAsync({
+        ios: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+        },
+      });
+
+  if (!isPermissionGranted(status)) {
+    return false;
   }
-  const requested = await requestPermissionsAsync();
-  return requested.granted ?? false;
+
+  await ensureExactAlarms();
+  return true;
+}
+
+async function ensureExactAlarms() {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+  try {
+    const current = await getExactAlarmPermissionsAsync();
+    if (current.granted || !current.canAskAgain) {
+      return;
+    }
+    await requestExactAlarmPermissionsAsync();
+  } catch (error) {
+    console.warn('[notifications] exact alarm skipped:', error);
+  }
 }
 
 function parseIsoDate(iso: string): Date {
@@ -131,7 +167,8 @@ async function ensureAndroidChannels() {
   }
   await setNotificationChannelAsync(ANDROID_HOMEWORK_CHANNEL, {
     name: 'Домашние задания',
-    importance: AndroidImportance.DEFAULT,
+    importance: AndroidImportance.HIGH,
+    lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
   });
   await setNotificationChannelAsync(ANDROID_LESSON_CHANNEL, {
     name: 'Пары',
@@ -144,6 +181,15 @@ function androidChannel(channelId: string) {
   return Platform.OS === 'android' ? { channelId } : {};
 }
 
+function dateTrigger(date: Date, channelId: string): DateTriggerInput {
+  return {
+    type: SchedulableTriggerInputTypes.DATE,
+    date,
+    delivery: 'bestEffort',
+    ...(Platform.OS === 'android' ? { channelId } : {}),
+  };
+}
+
 export async function syncHomeworkReminders(profile: Profile = getCachedProfile()) {
   try {
     await cancelByPrefix(HOMEWORK_REMINDER_PREFIX);
@@ -152,12 +198,11 @@ export async function syncHomeworkReminders(profile: Profile = getCachedProfile(
       return;
     }
 
+    await ensureAndroidChannels();
     const permission = await getPermissionsAsync();
-    if (!permission.granted) {
+    if (!isPermissionGranted(permission)) {
       return;
     }
-
-    await ensureAndroidChannels();
 
     const homeworkMap = await loadHomeworkMap();
     const lessons = getGroup(profile.groupId).lessons;
@@ -224,14 +269,12 @@ export async function syncHomeworkReminders(profile: Profile = getCachedProfile(
         content: {
           title: 'Напоминание о ДЗ',
           body,
+          sound: true,
+          color: ACCENT,
           data: { kind: 'homework' },
           ...androidChannel(ANDROID_HOMEWORK_CHANNEL),
         },
-        trigger: {
-          type: SchedulableTriggerInputTypes.DATE,
-          date: triggerDate,
-          ...androidChannel(ANDROID_HOMEWORK_CHANNEL),
-        },
+        trigger: dateTrigger(triggerDate, ANDROID_HOMEWORK_CHANNEL),
       });
     }
   } catch (error) {
@@ -251,107 +294,57 @@ function homeworkCountLabel(count: number): string {
   return `${count} заданий`;
 }
 
-function liveCopy(status: NowStatus): { title: string; subtitle: string; body: string } | null {
-  if (status.kind === 'now') {
-    const place = formatPlace(status.lesson);
-    return {
-      title: status.lesson.subject,
-      subtitle: 'Сейчас',
-      body: place
-        ? `${status.lesson.start}–${status.lesson.end} · ${place}`
-        : `${status.lesson.start}–${status.lesson.end}`,
-    };
-  }
-  if (status.kind === 'upcoming' || status.kind === 'break') {
-    const place = formatPlace(status.next);
-    return {
-      title: status.next.subject,
-      subtitle: status.kind === 'break' ? 'Перемена' : 'Скоро',
-      body: place ? `${status.next.start} · ${place}` : status.next.start,
-    };
-  }
-  return null;
-}
-
-let lastLiveKey = '';
-
-async function presentActiveLesson(copy: { title: string; subtitle: string; body: string } | null) {
-  const key = copy ? `${copy.subtitle}:${copy.title}:${copy.body}` : 'none';
-  if (key === lastLiveKey) {
-    return;
-  }
-  lastLiveKey = key;
-
-  if (!copy) {
-    await dismissNotificationAsync(LESSON_LIVE_ACTIVE_ID).catch(() => undefined);
-    return;
-  }
-
-  await scheduleNotificationAsync({
-    identifier: LESSON_LIVE_ACTIVE_ID,
-    content: {
-      title: copy.title,
-      subtitle: copy.subtitle,
-      body: copy.body,
-      sound: false,
-      sticky: true,
-      autoDismiss: false,
-      color: ACCENT,
-      data: { kind: 'lesson-live', silent: '1' },
-      ...androidChannel(ANDROID_LESSON_CHANNEL),
-    },
-    trigger: Platform.OS === 'android' ? { channelId: ANDROID_LESSON_CHANNEL } : null,
-  });
-}
-
-export async function syncLessonLiveNotifications(profile: Profile = getCachedProfile()) {
+export async function syncLessonReminders(profile: Profile = getCachedProfile()) {
   try {
-    await cancelByPrefix(LESSON_LIVE_PREFIX);
+    await cancelByPrefix(LESSON_REMINDER_PREFIX);
+    await cancelByPrefix(LEGACY_LESSON_LIVE_PREFIX);
+    await dismissByPrefix(LEGACY_LESSON_LIVE_PREFIX);
 
     if (!profile.onboardingComplete || !profile.notifications.enabled) {
-      lastLiveKey = '';
-      await dismissByPrefix(LESSON_LIVE_PREFIX);
-      return;
-    }
-
-    const permission = await getPermissionsAsync();
-    if (!permission.granted) {
-      lastLiveKey = '';
-      await dismissByPrefix(LESSON_LIVE_PREFIX);
       return;
     }
 
     await ensureAndroidChannels();
+    const permission = await getPermissionsAsync();
+    if (!isPermissionGranted(permission)) {
+      return;
+    }
 
-    const now = new Date();
-    await dismissByPrefix(LESSON_LIVE_PREFIX);
-    lastLiveKey = '';
-    await refreshLessonLiveNotification(profile, now);
+    const groupLessons = getGroup(profile.groupId).lessons;
+    const reminders = buildLessonReminders(new Date(), (date) =>
+      getLessonsForDate(date, groupLessons, profile.subgroup),
+    );
+
+    for (const reminder of reminders) {
+      await scheduleNotificationAsync({
+        identifier: reminder.identifier,
+        content: {
+          title: reminder.title,
+          subtitle: reminder.subtitle,
+          body: reminder.body,
+          sound: true,
+          color: ACCENT,
+          data: { kind: 'lesson', lessonId: reminder.lesson.id },
+          ...androidChannel(ANDROID_LESSON_CHANNEL),
+        },
+        trigger: dateTrigger(reminder.trigger, ANDROID_LESSON_CHANNEL),
+      });
+    }
   } catch (error) {
-    console.warn('[notifications] syncLessonLiveNotifications skipped:', error);
+    console.warn('[notifications] syncLessonReminders skipped:', error);
   }
+}
+
+export async function syncLessonLiveNotifications(profile: Profile = getCachedProfile()) {
+  await syncLessonReminders(profile);
 }
 
 export async function refreshLessonLiveNotification(
-  profile: Profile = getCachedProfile(),
-  now = new Date(),
-) {
-  if (!profile.onboardingComplete || !profile.notifications.enabled) {
-    return;
-  }
-  const permission = await getPermissionsAsync();
-  if (!permission.granted) {
-    return;
-  }
-  const todayLessons = getLessonsForDate(
-    now,
-    getGroup(profile.groupId).lessons,
-    profile.subgroup,
-  );
-  await presentActiveLesson(liveCopy(getNowStatus(todayLessons, now)));
-}
+  _profile: Profile = getCachedProfile(),
+  _now = new Date(),
+) {}
 
 export async function syncNotifications(profile: Profile = getCachedProfile()) {
   await syncHomeworkReminders(profile);
-  await syncLessonLiveNotifications(profile);
+  await syncLessonReminders(profile);
 }

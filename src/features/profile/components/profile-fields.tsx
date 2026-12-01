@@ -470,7 +470,7 @@ export function NotificationPicker({
                   : "Напоминания выключены"}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                ДЗ — вечером перед следующей парой по предмету. Во время пар в шторке остаётся кабинет
+                ДЗ — вечером перед парой. Первая пара — за 10 минут, дальше — на перемене
               </ThemedText>
             </ThemedView>
           </ThemedView>

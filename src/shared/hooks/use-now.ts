@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { refreshLessonLiveNotificationRuntime } from '@/features/notifications/lib/notifications-runtime';
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
 
 function refreshNow() {
   const next = new Date();
   syncScheduleWidget(next);
-  void refreshLessonLiveNotificationRuntime(undefined, next);
   return next;
 }
 
