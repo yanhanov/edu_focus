@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
@@ -25,21 +25,34 @@ export function DaySwitcher({ selected, today, onSelect }: DaySwitcherProps) {
   const hairline = surfaceHairline(scheme);
   const selectedLabelColor = onAccentColor(scheme);
   const [trackReady, setTrackReady] = useState(false);
+  const didSnapIndicator = useRef(false);
   const selectedIndex = STUDY_WEEKDAYS.indexOf(selected);
   const segmentProgress = useSharedValue(Math.max(0, selectedIndex));
   const segmentWidth = useSharedValue(0);
 
   useEffect(() => {
-    if (selectedIndex >= 0) {
-      segmentProgress.value = withSpring(selectedIndex, SEGMENT_SPRING);
+    if (!trackReady || selectedIndex < 0) {
+      return;
     }
-  }, [selectedIndex, segmentProgress]);
+    if (!didSnapIndicator.current) {
+      segmentProgress.value = selectedIndex;
+      didSnapIndicator.current = true;
+      return;
+    }
+    segmentProgress.value = withSpring(selectedIndex, SEGMENT_SPRING);
+  }, [selectedIndex, segmentProgress, trackReady]);
 
   const onTrackLayout = (event: LayoutChangeEvent) => {
     const width = event.nativeEvent.layout.width;
     const segment = (width - TRACK_INSET * 2) / STUDY_WEEKDAYS.length;
-    segmentWidth.value = Math.max(segment, 0);
-    setTrackReady(segment > 0);
+    const nextSegment = Math.max(segment, 0);
+    if (nextSegment <= 0) {
+      return;
+    }
+    segmentWidth.value = nextSegment;
+    if (!trackReady) {
+      setTrackReady(true);
+    }
   };
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -53,15 +66,10 @@ export function DaySwitcher({ selected, today, onSelect }: DaySwitcherProps) {
       <ThemedView
         onLayout={onTrackLayout}
         style={[styles.track, { backgroundColor: theme.backgroundElement, borderColor: hairline }]}>
-        {trackReady ? (
-          <Animated.View
-            style={[
-              styles.indicator,
-              { backgroundColor: theme.accent },
-              indicatorStyle,
-            ]}
-          />
-        ) : null}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.indicator, { backgroundColor: theme.accent }, indicatorStyle]}
+        />
         <View style={styles.segments}>
           {STUDY_WEEKDAYS.map((day) => {
             const isSelected = day === selected;

@@ -210,7 +210,8 @@ export default function HomeScreen() {
         <Pressable onPress={openCurrentHomework} style={({ pressed }) => pressed && styles.pressed}>
           <ElevatedSurface
             tintColor={theme.accentSoft}
-            style={[styles.nowCard, cardShadow(scheme)]}
+            shadow
+            style={styles.nowCard}
             hairline={hairline}>
             <ThemedView style={styles.nowCardInner}>
               <ThemedView style={styles.nowTop}>

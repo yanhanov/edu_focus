@@ -133,10 +133,19 @@ export function AnimatedRevealSlot({
   style,
   maxHeight = 56,
 }: AnimatedRevealSlotProps) {
-  const height = useSharedValue(0);
-  const opacity = useSharedValue(0);
+  const [motionReady, setMotionReady] = useState(false);
+  const height = useSharedValue(visible ? maxHeight : 0);
+  const opacity = useSharedValue(visible ? 1 : 0);
 
   useEffect(() => {
+    const frame = requestAnimationFrame(() => setMotionReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!motionReady) {
+      return;
+    }
     if (visible) {
       height.value = withSpring(maxHeight, SEARCH_REVEAL_SPRING);
       opacity.value = withTiming(1, { duration: 200, easing: Easing.out(Easing.cubic) });
@@ -144,7 +153,7 @@ export function AnimatedRevealSlot({
       height.value = withTiming(0, { duration: 180, easing: Easing.in(Easing.cubic) });
       opacity.value = withTiming(0, { duration: 140 });
     }
-  }, [visible, maxHeight, height, opacity]);
+  }, [visible, maxHeight, height, opacity, motionReady]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     height: height.value,
@@ -167,11 +176,20 @@ type AnimatedSearchSlotProps = {
 };
 
 export function AnimatedSearchSlot({ open, children, style }: AnimatedSearchSlotProps) {
-  const height = useSharedValue(0);
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(-6);
+  const [motionReady, setMotionReady] = useState(false);
+  const height = useSharedValue(open ? SEARCH_BAR_HEIGHT : 0);
+  const opacity = useSharedValue(open ? 1 : 0);
+  const translateY = useSharedValue(open ? 0 : -6);
 
   useEffect(() => {
+    const frame = requestAnimationFrame(() => setMotionReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!motionReady) {
+      return;
+    }
     if (open) {
       height.value = withSpring(SEARCH_BAR_HEIGHT, SEARCH_REVEAL_SPRING);
       opacity.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
@@ -181,7 +199,7 @@ export function AnimatedSearchSlot({ open, children, style }: AnimatedSearchSlot
       opacity.value = withTiming(0, { duration: 160 });
       translateY.value = withTiming(-6, { duration: 160 });
     }
-  }, [open, height, opacity, translateY]);
+  }, [open, height, opacity, translateY, motionReady]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     height: height.value,
