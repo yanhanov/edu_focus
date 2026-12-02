@@ -17,7 +17,6 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { ScheduleWidgetProps, WidgetLesson } from '@/features/schedule/lib/schedule';
-import { uniqueTodoHomeworkCount } from '@/widgets/widget-lesson-state';
 
 const ScheduleWidget = (props: ScheduleWidgetProps, environment: WidgetEnvironment) => {
   'widget';
@@ -47,7 +46,19 @@ const ScheduleWidget = (props: ScheduleWidgetProps, environment: WidgetEnvironme
   const lessons = showTomorrow ? props.tomorrow : props.today;
   const dayTitle = showTomorrow ? 'ЗАВТРА' : 'СЕГОДНЯ';
   const weekday = showTomorrow ? props.tomorrowWeekday : props.todayWeekday;
-  const pending = uniqueTodoHomeworkCount(lessons);
+  let pending = 0;
+  for (let index = 0; index < lessons.length; index += 1) {
+    const lesson = lessons[index];
+    if (lesson.homework !== 'todo') {
+      continue;
+    }
+    const first = lessons.findIndex(
+      (other) => other.homework === 'todo' && other.title === lesson.title,
+    );
+    if (first === index) {
+      pending += 1;
+    }
+  }
 
   const limit =
     family === 'systemLarge' ? 8 : family === 'systemSmall' ? 3 : 5;

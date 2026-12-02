@@ -38,7 +38,10 @@ function fromLesson(
   };
 }
 
-/** One homework item per subject, even if that subject has several pairs today. */
+/**
+ * One homework item per subject, even if that subject has several pairs today.
+ * Widget components cannot import this — expo-widgets serializes only the function body.
+ */
 export function uniqueTodoHomeworkCount(lessons: WidgetLesson[]): number {
   let count = 0;
   for (let index = 0; index < lessons.length; index += 1) {

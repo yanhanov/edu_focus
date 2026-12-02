@@ -23,7 +23,7 @@ import type {
   NowWidgetProps,
   WidgetColorScheme,
 } from '@/widgets/widget-props-types';
-import { dayIsOver, resolveNowLessonState } from '@/widgets/widget-lesson-state';
+import { dayIsOver, resolveNowLessonState, uniqueTodoHomeworkCount } from '@/widgets/widget-lesson-state';
 
 export type { HomeworkWidgetItem, HomeworkWidgetProps, NowWidgetProps } from '@/widgets/widget-props-types';
 
@@ -83,7 +83,7 @@ export function buildHomeworkWidgetProps(
 
   return {
     dayLabel: showTomorrow ? 'Завтра' : 'Сегодня',
-    pendingCount: items.length,
+    pendingCount: uniqueTodoHomeworkCount(lessons),
     items: items.slice(0, 6),
     colorScheme: schedule.colorScheme,
     updatedAt: schedule.updatedAt,
