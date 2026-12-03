@@ -25,7 +25,7 @@ import {
   formatLessonTimes,
   homeworkRowTimeColumn,
   groupHomeworkStatus,
-  groupHomeworkTodoCount,
+  groupHomeworkCounts,
   groupLessonsBySubject,
   pickHomeworkEntryForLessons,
 } from '@/features/homework/lib/homework-subject';
@@ -92,7 +92,8 @@ export default function HomeScreen() {
   const todayIso = toIsoDate(now);
   const nowMinutes = currentMinutes(now);
   const todaySubjectGroups = groupLessonsBySubject(todayLessons);
-  const pendingHomeworkCount = groupHomeworkTodoCount(todayIso, todayLessons, homeworkMap);
+  const homeworkToday = groupHomeworkCounts(todayIso, todayLessons, homeworkMap);
+  const pendingHomeworkCount = homeworkToday.todo;
   const doneToday = todayLessons.filter((lesson) => minutesFromMidnight(lesson.end) <= nowMinutes).length;
   const progressRatio = todayLessons.length > 0 ? doneToday / todayLessons.length : 0;
   const heroHeadline = currentLesson?.subject ?? statusCopy.title;
@@ -198,10 +199,20 @@ export default function HomeScreen() {
                 ДЗ на сегодня
               </ThemedText>
               <ThemedText style={styles.statValue}>
-                {pendingHomeworkCount > 0 ? pendingHomeworkCount : '✓'}
+                {homeworkToday.todo > 0
+                  ? homeworkToday.todo
+                  : homeworkToday.tracked > 0
+                    ? 0
+                    : '—'}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {pendingHomeworkCount > 0 ? 'осталось сделать' : 'всё закрыто'}
+                {homeworkToday.todo > 0
+                  ? 'осталось сделать'
+                  : homeworkToday.tracked > 0
+                    ? 'всё сделано'
+                    : todayLessons.length === 0
+                      ? 'пар нет'
+                      : 'не задавали'}
               </ThemedText>
             </ElevatedSurface>
           </Pressable>
@@ -330,14 +341,10 @@ function QuickAction({
 
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}>
-      <ThemedView
-        style={[
-          styles.quickActionInner,
-          { borderColor: hairline, backgroundColor: theme.backgroundElement },
-        ]}>
+      <ElevatedSurface hairline={hairline} style={styles.quickActionInner}>
         <AppIcon ios={icon.ios} android={icon.android} color={theme.accent} size={20} />
         <ThemedText type="smallBold">{label}</ThemedText>
-      </ThemedView>
+      </ElevatedSurface>
     </Pressable>
   );
 }
@@ -459,7 +466,7 @@ function LessonTimelineRow({
         onPress={() => openScheduleFocusedLesson(weekday, openLessonId)}
         style={({ pressed }) => [styles.timelineCardWrap, pressed && styles.pressed]}>
         <ThemedView
-          type="backgroundElement"
+          type="surface"
           style={[
             styles.lessonRow,
             cardShadow(scheme, isNow),
@@ -564,7 +571,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    gap: Spacing.five,
+    gap: Spacing.three,
   },
   header: {
     gap: Spacing.one + 2,
@@ -700,7 +707,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   section: {
-    gap: Spacing.three,
+    gap: Spacing.two,
     backgroundColor: 'transparent',
   },
   sectionHeader: {

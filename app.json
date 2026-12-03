@@ -110,7 +110,10 @@
               "displayName": "Домашка",
               "description": "Несделанное ДЗ на сегодня, после пар — на завтра",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "initialLayout": "./src/widgets/HomeworkWidget.tsx"
               },
               "android": {
@@ -123,11 +126,40 @@
           ]
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "by.edufocus.app.widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.by.edufocus.app"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "596f7d61-6418-4633-b4a6-52f8c4bca071"
+      }
+    },
+    "owner": "yanhanov"
   }
 }

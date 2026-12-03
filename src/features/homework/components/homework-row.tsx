@@ -81,7 +81,7 @@ export function HomeworkRow({
       onPress={() => openLesson(openTargetId, date)}
       style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
-        type={nested ? 'backgroundSelected' : 'backgroundElement'}
+        type={nested ? 'backgroundSelected' : 'surface'}
         style={[
           styles.card,
           !nested && cardShadow(scheme, false),

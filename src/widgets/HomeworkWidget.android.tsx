@@ -27,6 +27,7 @@ const HomeworkWidget = (props: HomeworkWidgetProps, environment: WidgetEnvironme
   );
   const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
   const colors = themes[scheme];
+  const pad = 8;
   const items = props.items.slice(0, 4);
 
   const chip = (label: string) => (
@@ -40,8 +41,8 @@ const HomeworkWidget = (props: HomeworkWidgetProps, environment: WidgetEnvironme
 
   return (
     <Column
-      verticalArrangement={{ spacedBy: 8 }}
-      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+      verticalArrangement={{ spacedBy: 4 }}
+      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(pad)]}>
       <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
         <Text color={colors.accent} style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8 }}>
           ДЗ

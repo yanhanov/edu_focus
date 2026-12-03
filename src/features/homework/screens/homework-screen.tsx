@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import {
 } from '@/shared/ui/subject-search';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { useHomeworkMap } from '@/features/homework/hooks/use-homework';
+import { HomeworkEmptyCard } from '@/features/homework/components/homework-empty-card';
 import { HomeworkRow } from '@/features/homework/components/homework-row';
 import { HomeworkWeekSearchSection } from '@/features/homework/components/homework-week-search-section';
 import { useColorScheme } from '@/shared/hooks/use-color-scheme';
@@ -34,6 +36,7 @@ import {
   formatDate,
   getLessonById,
   getLessonsForDate,
+  getWeekday,
   toIsoDate,
 } from '@/features/schedule/lib/schedule';
 
@@ -47,6 +50,7 @@ export default function HomeworkListScreen() {
   const homeworkMap = useHomeworkMap();
   const search = useSubjectSearch();
   const todayIso = toIsoDate(now);
+  const weekday = getWeekday(now);
   const weekSearchActive = search.query.trim().length > 0;
   const todayLessons = getLessonsForDate(now, group.lessons, profile.subgroup);
 
@@ -111,7 +115,11 @@ export default function HomeworkListScreen() {
 
   const showEmptySearch =
     weekSearchActive && weekSearchHitCount === 0 && subjectGroups.length === 0;
-  const showStats = !weekSearchActive && todayLessons.length > 0;
+  const showStats = !weekSearchActive && todayLessons.length > 0 && todayStats.tracked > 0;
+  const showNoHomeworkToday =
+    !weekSearchActive && todayLessons.length > 0 && todayStats.tracked === 0;
+  const showRestDayEmpty = !showEmptySearch && !weekSearchActive && subjectGroups.length === 0;
+  const showSubjectList = subjectGroups.length > 0 && !(showNoHomeworkToday && saved.length === 0);
 
   return (
     <ThemedView style={styles.screen}>
@@ -124,33 +132,44 @@ export default function HomeworkListScreen() {
             paddingBottom: insets.bottom + BottomTabInset + Spacing.four,
           },
         ]}>
-        <ThemedView style={styles.header}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.headerEyebrow}>
-            ДОМАШКА
-          </ThemedText>
-          <ThemedView style={styles.titleRow}>
-            <ThemedText style={styles.screenTitle}>Задания</ThemedText>
-            <SubjectSearchToggle
-              active={search.active}
-              hairline={hairline}
-              onPress={() => (search.open ? search.closeSearch() : search.openSearch())}
-            />
+        <ThemedView style={styles.headerGroup}>
+          <ThemedView style={styles.header}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.headerEyebrow}>
+              ДОМАШКА
+            </ThemedText>
+            <ThemedView style={styles.titleRow}>
+              <ThemedText style={styles.screenTitle}>Задания</ThemedText>
+              <SubjectSearchToggle
+                active={search.active}
+                hairline={hairline}
+                onPress={() => (search.open ? search.closeSearch() : search.openSearch())}
+              />
+            </ThemedView>
+            <ThemedText type="small" themeColor="textSecondary">
+              {formatDate(now)} · {group.id}
+              {profile.subgroup ? ` · п/г ${profile.subgroup}` : ''}
+            </ThemedText>
           </ThemedView>
-          <ThemedText type="small" themeColor="textSecondary">
-            {formatDate(now)} · {group.id}
-            {profile.subgroup ? ` · п/г ${profile.subgroup}` : ''}
-          </ThemedText>
+
+          <AnimatedSearchSlot open={search.open}>
+            <SubjectSearchBar
+              query={search.query}
+              onChangeQuery={search.setQuery}
+              onClose={search.closeSearch}
+              hairline={hairline}
+              open={search.open}
+            />
+          </AnimatedSearchSlot>
         </ThemedView>
 
-        <AnimatedSearchSlot open={search.open}>
-          <SubjectSearchBar
-            query={search.query}
-            onChangeQuery={search.setQuery}
-            onClose={search.closeSearch}
-            hairline={hairline}
-            open={search.open}
+        {showNoHomeworkToday ? (
+          <HomeworkEmptyCard
+            title="ДЗ на сегодня нет"
+            detail="Откройте пару в расписании, чтобы добавить задание"
+            actionLabel="К расписанию"
+            onAction={() => router.navigate('/schedule')}
           />
-        </AnimatedSearchSlot>
+        ) : null}
 
         {showStats ? (
           <ThemedView style={styles.statsRow}>
@@ -202,7 +221,7 @@ export default function HomeworkListScreen() {
           />
         ) : null}
 
-        {subjectGroups.length > 0 ? (
+        {showSubjectList ? (
           <ThemedView style={styles.block}>
             <ThemedText style={styles.sectionTitle}>
               {weekSearchActive ? 'Сохранённые задания' : 'По предметам'}
@@ -251,24 +270,19 @@ export default function HomeworkListScreen() {
         ) : null}
 
         {showEmptySearch ? (
-          <ElevatedSurface hairline={hairline} style={styles.empty}>
-            <ThemedText type="smallBold">Ничего не найдено</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-              Нет пар и сохранённых заданий по этому запросу
-            </ThemedText>
-          </ElevatedSurface>
+          <HomeworkEmptyCard
+            title="Ничего не найдено"
+            detail="Нет пар и сохранённых заданий по этому запросу"
+          />
         ) : null}
 
-        {!showEmptySearch && !weekSearchActive && subjectGroups.length === 0 ? (
-          <ElevatedSurface hairline={hairline} style={styles.empty}>
-            <ThemedView style={[styles.emptyIcon, { backgroundColor: theme.accentSoft }]}>
-              <AppIcon ios="note.text" android="edit_note" color={theme.accent} size={28} />
-            </ThemedView>
-            <ThemedText type="smallBold">Пока нет заданий</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-              Откройте пару в расписании или вернитесь в учебный день
-            </ThemedText>
-          </ElevatedSurface>
+        {showRestDayEmpty ? (
+          <HomeworkEmptyCard
+            title={weekday === 7 ? 'Воскресенье — отдых' : 'Сегодня пар нет'}
+            detail="Домашка появится вместе с расписанием на учебный день"
+            actionLabel="К расписанию"
+            onAction={() => router.navigate('/schedule')}
+          />
         ) : null}
       </ScrollView>
     </ThemedView>
@@ -284,7 +298,10 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    gap: Spacing.three,
+  },
+  headerGroup: {
+    backgroundColor: 'transparent',
   },
   header: {
     gap: Spacing.one + 2,
@@ -348,12 +365,26 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   block: {
-    gap: Spacing.three,
+    gap: Spacing.two,
     backgroundColor: 'transparent',
   },
   subjectCard: {
     padding: Spacing.three,
-    gap: Spacing.three,
+    gap: Spacing.one,
+  },
+  dateBucket: {
+    gap: Spacing.one,
+    backgroundColor: 'transparent',
+  },
+  bucketDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginBottom: Spacing.half,
+  },
+  dateHeading: {
+    fontSize: 13,
+    letterSpacing: 0.1,
+    textTransform: 'uppercase',
+    opacity: 0.85,
   },
   subjectHero: {
     flexDirection: 'row',
@@ -378,20 +409,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: '700',
     letterSpacing: -0.2,
-  },
-  dateBucket: {
-    gap: Spacing.two,
-    backgroundColor: 'transparent',
-  },
-  bucketDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginBottom: Spacing.one,
-  },
-  dateHeading: {
-    fontSize: 13,
-    letterSpacing: 0.1,
-    textTransform: 'uppercase',
-    opacity: 0.85,
   },
   empty: {
     padding: Spacing.five,

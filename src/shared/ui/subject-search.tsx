@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -41,7 +41,7 @@ export function SubjectSearchToggle({
       style={({ pressed }) => [
         styles.toggle,
         {
-          backgroundColor: active ? theme.accentSoft : theme.backgroundElement,
+          backgroundColor: active ? theme.accentSoft : theme.surface,
           borderColor: active ? theme.accent : hairline,
         },
         pressed && styles.pressed,
@@ -89,7 +89,7 @@ export function SubjectSearchBar({
   }, [open]);
 
   return (
-    <ThemedView type="backgroundElement" style={[styles.bar, { borderColor: hairline }, style]}>
+    <ThemedView type="surface" style={[styles.bar, { borderColor: hairline }, style]}>
       <AppIcon ios="magnifyingglass" android="search" color={theme.textSecondary} size={18} />
       <TextInput
         ref={inputRef}
@@ -97,7 +97,11 @@ export function SubjectSearchBar({
         onChangeText={onChangeQuery}
         placeholder="Предмет или преподаватель"
         placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text }]}
+        style={[
+          styles.input,
+          { color: theme.text },
+          Platform.OS === 'android' ? { includeFontPadding: false } : null,
+        ]}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

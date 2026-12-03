@@ -11,6 +11,7 @@ import {
 } from "@/shared/theme/accent-palettes";
 import { Spacing } from "@/shared/theme/theme";
 import { GROUPS, type GroupId } from "@/features/schedule/data/groups";
+import { onAccentColor, surfaceHairline } from "@/shared/ui/elevated-surface";
 import { useColorScheme } from "@/shared/hooks/use-color-scheme";
 import { useTheme } from "@/shared/hooks/use-theme";
 import {
@@ -68,7 +69,7 @@ export function GroupPicker({
   return (
     <ThemedView style={styles.block}>
       {hideTitle ? null : <ThemedText type="smallBold">Группа</ThemedText>}
-      <ThemedView type="backgroundElement" style={styles.groupList}>
+      <ThemedView type="surface" style={styles.groupList}>
         {GROUPS.map((item, index) => {
           const selected = item.id === groupId;
           return (
@@ -287,8 +288,9 @@ export function AccentPalettePicker({
   onSelect,
   hideTitle,
 }: AccentPalettePickerProps) {
-  const colors = useTheme();
   const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
+  const onAccent = onAccentColor(scheme);
   const mode = scheme === "dark" ? "dark" : "light";
 
   return (
@@ -318,7 +320,10 @@ export function AccentPalettePicker({
                 type="backgroundElement"
                 style={[
                   styles.paletteTileInner,
-                  selected && { borderColor: pair.accent, borderWidth: 2 },
+                  {
+                    borderColor: selected ? pair.accent : hairline,
+                    backgroundColor: selected ? pair.accentSoft : undefined,
+                  },
                 ]}
               >
                 <ThemedView
@@ -336,7 +341,10 @@ export function AccentPalettePicker({
                 </ThemedView>
                 <ThemedText
                   type="smallBold"
-                  style={styles.paletteLabel}
+                  style={[
+                    styles.paletteLabel,
+                    selected ? { color: pair.accent } : undefined,
+                  ]}
                   numberOfLines={1}
                 >
                   {ACCENT_PALETTES[id].label}
@@ -345,13 +353,13 @@ export function AccentPalettePicker({
                   <ThemedView
                     style={[
                       styles.paletteCheck,
-                      { backgroundColor: colors.accent },
+                      { backgroundColor: pair.accent },
                     ]}
                   >
                     <AppIcon
                       ios="checkmark"
                       android="check"
-                      color={colors.background}
+                      color={onAccent}
                       size={10}
                     />
                   </ThemedView>
@@ -367,6 +375,8 @@ export function AccentPalettePicker({
 
 export function ThemePicker({ theme, onSelect, hideTitle }: ThemePickerProps) {
   const colors = useTheme();
+  const scheme = useColorScheme();
+  const hairline = surfaceHairline(scheme);
 
   return (
     <ThemedView style={styles.block}>
@@ -387,17 +397,18 @@ export function ThemePicker({ theme, onSelect, hideTitle }: ThemePickerProps) {
                 type="backgroundElement"
                 style={[
                   styles.themeTileInner,
-                  selected && {
-                    backgroundColor: colors.background,
-                    borderColor: colors.accent,
-                    borderWidth: 1.5,
-                  },
+                  { borderColor: selected ? colors.accent : hairline },
+                  selected && { backgroundColor: colors.accentSoft },
                 ]}
               >
                 <ThemedView
                   style={[
                     styles.themeIcon,
-                    { backgroundColor: colors.backgroundSelected },
+                    {
+                      backgroundColor: selected
+                        ? colors.surface
+                        : colors.backgroundSelected,
+                    },
                   ]}
                 >
                   <AppIcon
@@ -407,7 +418,12 @@ export function ThemePicker({ theme, onSelect, hideTitle }: ThemePickerProps) {
                     size={20}
                   />
                 </ThemedView>
-                <ThemedText type="smallBold">{option.label}</ThemedText>
+                <ThemedText
+                  type="smallBold"
+                  style={selected ? { color: colors.accent } : undefined}
+                >
+                  {option.label}
+                </ThemedText>
               </ThemedView>
             </Pressable>
           );
@@ -438,7 +454,7 @@ export function NotificationPicker({
   return (
     <ThemedView style={styles.block}>
       {hideTitle ? null : <ThemedText type="smallBold">Уведомления</ThemedText>}
-      <ThemedView type="backgroundElement" style={styles.notificationCard}>
+      <ThemedView type="surface" style={styles.notificationCard}>
         {compact ? (
           <ThemedText type="small" themeColor="textSecondary">
             {settings.enabled ? `Сейчас: в ${timeLabel}` : "Сейчас: выключены"}
@@ -670,6 +686,7 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     alignItems: "center",
     gap: Spacing.two,
+    borderWidth: 1.5,
   },
   themeIcon: {
     width: 40,
@@ -689,11 +706,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   paletteTileInner: {
-    padding: Spacing.two,
+    paddingVertical: Spacing.two + 2,
+    paddingHorizontal: Spacing.two,
     borderRadius: Spacing.three,
     alignItems: "center",
     gap: Spacing.one,
     position: "relative",
+    borderWidth: 1.5,
   },
   paletteSwatch: {
     width: 44,

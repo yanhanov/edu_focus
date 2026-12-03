@@ -238,7 +238,7 @@ export default function HomeworkEntryScreen() {
             hitSlop={12}
             style={({ pressed }) => [
               styles.topButton,
-              { borderColor: hairline, backgroundColor: theme.backgroundElement },
+              { borderColor: hairline, backgroundColor: theme.surface },
               pressed && styles.pressed,
             ]}>
             <AppIcon ios="chevron.left" android="arrow_back" color={theme.text} size={20} />
@@ -448,7 +448,7 @@ function ToolButton({
       <ThemedView
         style={[
           styles.toolIcon,
-          { backgroundColor: theme.backgroundElement, borderColor: hairline },
+          { backgroundColor: theme.surface, borderColor: hairline },
         ]}>
         <AppIcon ios={ios} android={android} color={theme.accent} size={20} />
       </ThemedView>

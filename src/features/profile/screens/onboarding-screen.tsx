@@ -230,7 +230,7 @@ function IntroLine({
   const theme = useTheme();
 
   return (
-    <ThemedView type="backgroundElement" style={styles.introLine}>
+    <ThemedView type="surface" style={styles.introLine}>
       <ThemedView
         style={[
           styles.introLineIcon,

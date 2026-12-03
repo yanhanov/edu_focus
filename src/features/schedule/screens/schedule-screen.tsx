@@ -169,22 +169,23 @@ export default function ScheduleScreen() {
           </ThemedView>
         </ThemedView>
 
-        <AnimatedRevealSlot
-          visible={!weekSearchActive && !search.open}
-          maxHeight={72}
-          style={styles.daySwitcherSlot}>
-          <DaySwitcher selected={selectedDay} today={todayWeekday} onSelect={onSelectDay} />
-        </AnimatedRevealSlot>
+        <ThemedView style={styles.controls}>
+          <AnimatedRevealSlot
+            visible={!weekSearchActive && !search.open}
+            style={styles.daySwitcherSlot}>
+            <DaySwitcher selected={selectedDay} today={todayWeekday} onSelect={onSelectDay} />
+          </AnimatedRevealSlot>
 
-        <AnimatedSearchSlot open={search.open} style={styles.searchWrap}>
-          <SubjectSearchBar
-            query={search.query}
-            onChangeQuery={search.setQuery}
-            onClose={search.closeSearch}
-            hairline={hairline}
-            open={search.open}
-          />
-        </AnimatedSearchSlot>
+          <AnimatedSearchSlot open={search.open} style={styles.searchWrap}>
+            <SubjectSearchBar
+              query={search.query}
+              onChangeQuery={search.setQuery}
+              onClose={search.closeSearch}
+              hairline={hairline}
+              open={search.open}
+            />
+          </AnimatedSearchSlot>
+        </ThemedView>
       </ThemedView>
 
       {weekSearchActive ? (
@@ -252,7 +253,11 @@ const styles = StyleSheet.create({
   headerBlock: {
     width: '100%',
     alignSelf: 'center',
-    gap: Spacing.three,
+    gap: Spacing.two,
+  },
+  controls: {
+    backgroundColor: 'transparent',
+    paddingBottom: Spacing.one,
   },
   header: {
     paddingHorizontal: Spacing.four,

@@ -227,7 +227,7 @@ export default function AddActivityScreen() {
             Появится в расписании {WEEKDAY_SHORT[weekday]}, {formatDate(eventDate)}
           </ThemedText>
 
-          <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedView type="surface" style={styles.card}>
             <FormRow
               label="Тип"
               value={LESSON_TYPE_LABELS[activityType]}
@@ -320,7 +320,7 @@ export default function AddActivityScreen() {
             />
           </ThemedView>
 
-          <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedView type="surface" style={styles.card}>
             <ThemedText type="small" themeColor="textSecondary">
               Название
             </ThemedText>
@@ -333,7 +333,7 @@ export default function AddActivityScreen() {
             />
           </ThemedView>
 
-          <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedView type="surface" style={styles.card}>
             <ThemedText type="small" themeColor="textSecondary">
               Место — необязательно
             </ThemedText>

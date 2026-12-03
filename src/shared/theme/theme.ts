@@ -10,18 +10,22 @@ import { Platform } from "react-native";
 export const Colors = {
   light: {
     text: "#000000",
-    background: "#ffffff",
-    backgroundElement: "#F0F0F3",
-    backgroundSelected: "#E0E1E6",
+    background: Platform.OS === "android" ? "#F5F6F8" : "#ffffff",
+    /** Inset chips, tracks, search — slightly receded vs the page */
+    backgroundElement: Platform.OS === "android" ? "#E8EAED" : "#F0F0F3",
+    backgroundSelected: Platform.OS === "android" ? "#DDDFE4" : "#E0E1E6",
+    /** Lifted cards. On iOS this matches glass fallback; on Android it's paper white. */
+    surface: Platform.OS === "android" ? "#FFFFFF" : "#F0F0F3",
     textSecondary: "#60646C",
     accent: "#1B6B4A",
     accentSoft: "#D8EFE4",
   },
   dark: {
     text: "#ffffff",
-    background: "#000000",
-    backgroundElement: "#212225",
-    backgroundSelected: "#2E3135",
+    background: Platform.OS === "android" ? "#0C0C0D" : "#000000",
+    backgroundElement: Platform.OS === "android" ? "#2A2C30" : "#212225",
+    backgroundSelected: Platform.OS === "android" ? "#3A3C41" : "#2E3135",
+    surface: Platform.OS === "android" ? "#1C1D20" : "#212225",
     textSecondary: "#B0B4BA",
     accent: "#7DDBB3",
     accentSoft: "#1A3329",
@@ -68,7 +72,7 @@ export const Spacing = {
 export const BottomTabInset =
   Platform.select({
     ios: 64,
-    android: 76,
+    android: 88,
     default: 76,
   }) ?? 76;
 export const MaxContentWidth = 800;

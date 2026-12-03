@@ -30,11 +30,14 @@ const NowWidget = (props: NowWidgetProps, environment: WidgetEnvironment) => {
   );
   const scheme = (environment?.colorScheme ?? props.colorScheme) === 'dark' ? 'dark' : 'light';
   const colors = themes[scheme];
+  const extra = [props.place, props.remainingCount > 1 ? `ещё ${props.remainingCount - 1}` : '']
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Column
-      verticalArrangement={{ spacedBy: 6 }}
-      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(12)]}>
+      verticalArrangement="spaceBetween"
+      modifiers={[fillMaxSize(), background(colors.surface), paddingAll(10)]}>
       <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
         <Text color={colors.accent} style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8 }}>
           {props.badge.toUpperCase()}
@@ -51,23 +54,25 @@ const NowWidget = (props: NowWidgetProps, environment: WidgetEnvironment) => {
         ) : null}
       </Row>
       {props.start ? (
-        <Text color={colors.text} style={{ fontSize: 26, fontWeight: '700', fontFamily: 'monospace' }}>
+        <Text color={colors.text} style={{ fontSize: 32, fontWeight: '700', fontFamily: 'monospace' }}>
           {props.start}
         </Text>
       ) : null}
-      <Text
-        color={colors.text}
-        maxLines={2}
-        overflow="ellipsis"
-        modifiers={[fillMaxWidth()]}
-        style={{ fontSize: 16, fontWeight: '700', lineHeight: 20 }}>
-        {props.title}
-      </Text>
-      {props.place ? (
-        <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 12 }}>
-          {props.place}
+      <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+        <Text
+          color={colors.text}
+          maxLines={2}
+          overflow="ellipsis"
+          modifiers={[fillMaxWidth()]}
+          style={{ fontSize: 15, fontWeight: '700', lineHeight: 18 }}>
+          {props.title}
         </Text>
-      ) : null}
+        {extra ? (
+          <Text color={colors.textSecondary} maxLines={1} overflow="ellipsis" style={{ fontSize: 12 }}>
+            {extra}
+          </Text>
+        ) : null}
+      </Column>
     </Column>
   );
 };

@@ -20,7 +20,23 @@ export default function AppTabs() {
       disableIndicator={androidTabs}
       indicatorColor={colors.accentSoft}
       rippleColor={colors.accentSoft}
-      labelVisibilityMode="unlabeled"
+      labelVisibilityMode={androidTabs ? "labeled" : "unlabeled"}
+      labelStyle={
+        androidTabs
+          ? {
+              default: {
+                fontSize: 11,
+                fontWeight: "600",
+                color: colors.textSecondary,
+              },
+              selected: {
+                fontSize: 11,
+                fontWeight: "600",
+                color: colors.accent,
+              },
+            }
+          : undefined
+      }
       tabBarRespectsIMEInsets={androidTabs}
     >
       {APP_TABS.map((tab) => (
@@ -29,7 +45,11 @@ export default function AppTabs() {
           name={tab.name}
           accessibilityLabel={tab.label}
         >
-          <NativeTabs.Trigger.Label hidden />
+          {androidTabs ? (
+            <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
+          ) : (
+            <NativeTabs.Trigger.Label hidden />
+          )}
           <NativeTabs.Trigger.Icon
             sf={{
               default: tab.icon.ios.default as never,

@@ -73,7 +73,7 @@ export function ScheduleUpdateSection({ groupId }: Props) {
     <ProfileSection
       title="Расписание"
       subtitle="Обновление из PDF, JSON или страницы МИДО БНТУ">
-      <ThemedView type="backgroundElement" style={styles.card}>
+      <ThemedView type="surface" style={styles.card}>
         <ThemedView style={[styles.statusRow, { backgroundColor: theme.accentSoft }]}>
           <AppIcon ios="calendar.badge.clock" android="update" color={theme.accent} size={22} />
           <ThemedView style={styles.statusCopy}>

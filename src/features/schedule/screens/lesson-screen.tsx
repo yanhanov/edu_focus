@@ -158,7 +158,7 @@ export default function LessonScreen() {
             hitSlop={12}
             style={({ pressed }) => [
               styles.iconButton,
-              { borderColor: hairline, backgroundColor: theme.backgroundElement },
+              { borderColor: hairline, backgroundColor: theme.surface },
               pressed && styles.pressed,
             ]}>
             <AppIcon ios="chevron.left" android="arrow_back" color={theme.text} size={20} />
@@ -175,7 +175,7 @@ export default function LessonScreen() {
                 hitSlop={8}
                 style={({ pressed }) => [
                   styles.iconButton,
-                  { borderColor: hairline, backgroundColor: theme.backgroundElement },
+                  { borderColor: hairline, backgroundColor: theme.surface },
                   pressed && styles.pressed,
                 ]}>
                 <AppIcon ios="trash" android="delete" color={theme.textSecondary} size={18} />
@@ -186,7 +186,7 @@ export default function LessonScreen() {
                 hitSlop={8}
                 style={({ pressed }) => [
                   styles.iconButton,
-                  { borderColor: hairline, backgroundColor: theme.backgroundElement },
+                  { borderColor: hairline, backgroundColor: theme.surface },
                   pressed && styles.pressed,
                 ]}>
                 <AppIcon ios="calendar" android="calendar_month" color={theme.text} size={18} />

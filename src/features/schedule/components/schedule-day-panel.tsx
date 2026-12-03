@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingTop: Spacing.one,
+    paddingTop: Spacing.two,
   },
   inner: {
     width: '100%',

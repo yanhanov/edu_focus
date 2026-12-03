@@ -129,14 +129,30 @@ export function groupHomeworkStatus(
   return 'none';
 }
 
+export function groupHomeworkCounts(
+  date: string,
+  lessons: Lesson[],
+  map: HomeworkMap,
+): { todo: number; done: number; tracked: number } {
+  let todo = 0;
+  let done = 0;
+  for (const group of groupLessonsBySubject(lessons)) {
+    const status = groupHomeworkStatus(date, group.lessons, map);
+    if (status === 'todo') {
+      todo += 1;
+    } else if (status === 'done') {
+      done += 1;
+    }
+  }
+  return { todo, done, tracked: todo + done };
+}
+
 export function groupHomeworkTodoCount(
   date: string,
   lessons: Lesson[],
   map: HomeworkMap,
 ): number {
-  return groupLessonsBySubject(lessons).filter(
-    (group) => groupHomeworkStatus(date, group.lessons, map) === 'todo',
-  ).length;
+  return groupHomeworkCounts(date, lessons, map).todo;
 }
 
 function parseIsoDate(iso: string): Date {

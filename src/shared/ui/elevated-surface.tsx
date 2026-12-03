@@ -8,7 +8,10 @@ import { useColorScheme } from '@/shared/hooks/use-color-scheme';
 import { useTheme } from '@/shared/hooks/use-theme';
 
 export function surfaceHairline(scheme: 'light' | 'dark'): string {
-  return scheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+  if (scheme === 'dark') {
+    return 'rgba(255,255,255,0.12)';
+  }
+  return Platform.OS === 'android' ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.08)';
 }
 
 export function onAccentColor(scheme: 'light' | 'dark'): string {
@@ -24,15 +27,21 @@ const SHADOW_STYLE_KEYS = [
 ] as const satisfies readonly (keyof ViewStyle)[];
 
 export function cardShadow(scheme: 'light' | 'dark', emphasized = false): ViewStyle | undefined {
-  const opacity = scheme === 'dark' ? 0.35 : emphasized ? 0.12 : 0.08;
+  const dark = scheme === 'dark';
   return Platform.select({
     ios: {
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: emphasized ? 12 : 6 },
-      shadowOpacity: opacity,
+      shadowOpacity: dark ? 0.35 : emphasized ? 0.12 : 0.08,
       shadowRadius: emphasized ? 24 : 16,
     },
-    android: { elevation: emphasized ? 6 : 2 },
+    android: {
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: emphasized ? 6 : 2 },
+      shadowOpacity: dark ? 0.5 : emphasized ? 0.16 : 0.1,
+      shadowRadius: emphasized ? 16 : 10,
+      elevation: emphasized ? 8 : 4,
+    },
     default: {},
   });
 }
@@ -72,17 +81,18 @@ export function ElevatedSurface({
   const scheme = useColorScheme();
   const useGlass = isLiquidGlassAvailable();
   const emphasized = shadow === 'emphasized';
-  const shadowStyle = shadow ? cardShadow(scheme, emphasized) : undefined;
+  const fill = tintColor ?? theme.surface;
+  const lift = shadow || Platform.OS === 'android' ? cardShadow(scheme, emphasized) : undefined;
   const surfaceStyles = [styles.surface, { borderColor: hairline }, withoutShadowStyles(style)];
 
   if (useGlass) {
-    if (shadowStyle) {
+    if (lift) {
       return (
         <ThemedView
-          type="backgroundElement"
+          type="surface"
           style={[
             styles.surface,
-            shadowStyle,
+            lift,
             {
               borderColor: hairline,
               backgroundColor: tintColor ?? theme.backgroundElement,
@@ -109,11 +119,11 @@ export function ElevatedSurface({
 
   return (
     <ThemedView
-      type="backgroundElement"
+      type="surface"
       style={[
         styles.surface,
-        shadowStyle,
-        { borderColor: hairline, backgroundColor: theme.backgroundElement },
+        lift,
+        { borderColor: hairline, backgroundColor: fill },
         withoutShadowStyles(style),
       ]}>
       {children}
@@ -125,6 +135,6 @@ const styles = StyleSheet.create({
   surface: {
     borderRadius: Spacing.four,
     borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    overflow: Platform.OS === 'android' ? 'visible' : 'hidden',
   },
 });
