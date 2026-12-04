@@ -42,6 +42,7 @@ import {
   WEEKDAY_SHORT,
   type Weekday,
 } from '@/features/schedule/lib/schedule';
+import { MaterialsSection } from '@/features/materials/components/materials-section';
 import { requestScheduleLessonFocus } from '@/features/schedule/lib/schedule-focus';
 import { syncScheduleWidget } from '@/widgets/sync-schedule-widget';
 
@@ -260,6 +261,8 @@ export default function LessonScreen() {
             {typeLabel}
           </ThemedText>
         )}
+
+        <MaterialsSection subjectKey={subjectKey} />
 
         <ThemedView style={styles.hwHeader}>
           <ThemedText style={styles.sectionTitle}>{activity ? 'Заметки' : 'Домашка'}</ThemedText>

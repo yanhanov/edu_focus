@@ -1,17 +1,9 @@
-import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 
 import { buildAllWidgetSnapshots } from '@/features/widgets/build-widget-props';
-import { widgetUpdaters } from '@/widgets/widget-registry';
+import { getWidgetUpdaters } from '@/widgets/widget-bootstrap';
 
 let warnedMissingNative = false;
-
-function widgetsNativeEnabled(): boolean {
-  if (Platform.OS === 'web') {
-    return false;
-  }
-  return requireOptionalNativeModule('ExpoWidgets') != null;
-}
 
 function warnMissingNative() {
   if (warnedMissingNative || !__DEV__) {
@@ -28,13 +20,9 @@ export function syncScheduleWidget(now = new Date()) {
     return;
   }
 
-  if (!widgetsNativeEnabled()) {
-    warnMissingNative();
-    return;
-  }
-
-  const updaters = widgetUpdaters;
+  const updaters = getWidgetUpdaters();
   if (!updaters) {
+    warnMissingNative();
     return;
   }
 

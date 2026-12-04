@@ -9,7 +9,9 @@ import { AnimatedSplashOverlay } from '@/shared/ui/animated-icon';
 import { useHomeworkReminders } from '@/features/homework/hooks/use-homework-reminders';
 import { ProfileProvider } from '@/features/profile/hooks/use-profile';
 import { Colors } from '@/shared/theme/theme';
-import '@/widgets/widget-registry';
+import { ensureWidgetsRegistered } from '@/widgets/widget-bootstrap';
+
+ensureWidgetsRegistered();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -47,6 +49,7 @@ function ThemedRoot() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(schedule)/lesson" />
+        <Stack.Screen name="(schedule)/document" />
         <Stack.Screen name="(schedule)/add-activity" />
         <Stack.Screen name="(homework)/homework-entry" />
       </Stack>

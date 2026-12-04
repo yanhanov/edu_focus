@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
+import { useMaterialLibrary } from '@/features/materials/hooks/use-materials';
+import { lessonSubjectKey } from '@/features/homework/lib/homework-subject';
 import { LessonTypeBadge } from '@/features/schedule/components/lesson-type-badge';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { ThemedView } from '@/shared/ui/themed-view';
@@ -38,6 +40,8 @@ export function LessonCard({
   const theme = useTheme();
   const scheme = useColorScheme();
   const hairline = surfaceHairline(scheme);
+  const { files } = useMaterialLibrary();
+  const documentCount = files.filter((file) => file.subjectKey === lessonSubjectKey(lesson)).length;
   const details = [
     homework?.text ? homework.text : null,
     homework && homework.photoCount > 0 ? `фото: ${homework.photoCount}` : null,
@@ -98,6 +102,11 @@ export function LessonCard({
           {homework?.hasContent && details.length > 0 ? (
             <ThemedText type="small" style={{ color: theme.accent }} numberOfLines={2}>
               ДЗ · {details.join(' · ')}
+            </ThemedText>
+          ) : null}
+          {documentCount > 0 ? (
+            <ThemedText type="small" style={{ color: theme.accent }} numberOfLines={1}>
+              Файлы · {documentCount}
             </ThemedText>
           ) : null}
         </ThemedView>
